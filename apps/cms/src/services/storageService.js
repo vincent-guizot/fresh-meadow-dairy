@@ -48,23 +48,40 @@ const setItem = (key, value) => {
   }
 };
 
-// Default authenticated user (Vincent Guizot - Admin)
-const DEFAULT_USER = {
-  id: 'staff-1',
-  name: 'Vincent Guizot',
-  email: 'vincent@freshmeadow.com',
-  role: 'Admin',
-  avatar: '/assets/user-vincent.png'
-};
-
+// Auth Storage & Session Management
 export const storageService = {
   // Auth
   getCurrentUser() {
-    return getOrInit(STORAGE_KEYS.CURRENT_USER, DEFAULT_USER);
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (err) {
+      console.error('Error reading currentUser from localStorage', err);
+      return null;
+    }
   },
 
   setCurrentUser(user) {
-    setItem(STORAGE_KEYS.CURRENT_USER, user);
+    if (!user) {
+      localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+    } else {
+      setItem(STORAGE_KEYS.CURRENT_USER, user);
+    }
+  },
+
+  getToken() {
+    return localStorage.getItem('access_token') || localStorage.getItem('token') || null;
+  },
+
+  setToken(token) {
+    if (!token) {
+      localStorage.removeItem('access_token');
+      localStorage.removeItem('token');
+    } else {
+      localStorage.setItem('access_token', token);
+      localStorage.setItem('token', token);
+    }
   },
 
   login(email, password) {
@@ -85,17 +102,13 @@ export const storageService = {
       return userSession;
     }
 
-    // Demo fallback: default to Admin if demo credentials
-    if (email.includes('admin') || email.includes('freshmeadow')) {
-      this.setCurrentUser(DEFAULT_USER);
-      return DEFAULT_USER;
-    }
-
     throw new Error('Invalid email or password. Only accounts provisioned by an administrator can sign in.');
   },
 
   logout() {
     localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('token');
   },
 
   // Time filter preference

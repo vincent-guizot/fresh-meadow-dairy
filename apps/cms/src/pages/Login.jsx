@@ -15,9 +15,9 @@ export default function Login() {
   const { login, currentUser } = useApp();
   const navigate = useNavigate();
 
-  const [email, setEmail] = useState("vincent@freshmeadow.com");
-  const [password, setPassword] = useState("password123");
-  const [rememberMe, setRememberMe] = useState(true);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -26,7 +26,7 @@ export default function Login() {
   // If already logged in, redirect to /overview
   React.useEffect(() => {
     if (currentUser) {
-      navigate("/overview");
+      navigate("/overview", { replace: true });
     }
   }, [currentUser, navigate]);
 
@@ -34,25 +34,38 @@ export default function Login() {
     e.preventDefault();
     setError("");
 
-    if (!email.trim() || !password.trim()) {
-      setError("Please enter both email address and password.");
+    const cleanEmail = email.trim();
+    const cleanPassword = password.trim();
+
+    if (!cleanEmail) {
+      setError("Email atau username wajib diisi.");
+      return;
+    }
+
+    if (!cleanPassword) {
+      setError("Password wajib diisi.");
+      return;
+    }
+
+    if (cleanEmail.includes('@') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError("Format alamat email tidak valid.");
       return;
     }
 
     try {
       setIsLoading(true);
-      await login(email, password);
-      navigate("/overview");
+      await login(cleanEmail, cleanPassword);
+      navigate("/overview", { replace: true });
     } catch (err) {
-      setError(err.message || "Invalid credentials.");
+      setError(err.message || "Gagal masuk ke sistem. Periksa kembali kredensial Anda.");
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleDemoFill = (demoEmail) => {
+  const handleDemoFill = (demoEmail, demoPass = "password123") => {
     setEmail(demoEmail);
-    setPassword("password123");
+    setPassword(demoPass);
     setError("");
   };
 
@@ -199,24 +212,25 @@ export default function Login() {
             <div className="flex flex-wrap gap-1.5 text-[11px]">
               <button
                 type="button"
-                onClick={() => handleDemoFill("vincent@freshmeadow.com")}
+                onClick={() => handleDemoFill("vincent@freshmeadow.com", "password123")}
                 className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 font-medium transition-colors"
               >
                 Admin (Vincent)
               </button>
               <button
                 type="button"
-                onClick={() => handleDemoFill("amelia@freshmeadow.com")}
+                onClick={() => handleDemoFill("amelia@freshmeadow.com", "password123")}
                 className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-medium transition-colors"
               >
-                Product Mgr (Amelia)
+                Staff (Amelia)
               </button>
               <button
                 type="button"
-                onClick={() => handleDemoFill("rizky@freshmeadow.com")}
-                className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 font-medium transition-colors"
+                onClick={() => handleDemoFill("hendra.kusuma@gmail.com", "password123")}
+                className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-medium transition-colors"
+                title="Coba login akun pelanggan untuk menguji validasi role CMS"
               >
-                Inventory (Rizky)
+                Customer (Tes Validasi)
               </button>
             </div>
 

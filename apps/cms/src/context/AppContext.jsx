@@ -2,6 +2,8 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { storageService } from '../services/storageService';
 import { rolePermissions } from '../data/mockData';
 import {
+  loginApi,
+  getMeApi,
   getProductsApi,
   createProductApi,
   updateProductApi,
@@ -215,23 +217,72 @@ export function AppProvider({ children }) {
     refreshAll();
   }, [refreshAll]);
 
-  // Auth
-  const login = useCallback((email, password) => {
+  // Auth - Validated against PostgreSQL Users database
+  const login = useCallback(async (email, password) => {
     try {
-      const user = storageService.login(email, password);
-      setCurrentUserState(user);
-      addToast(`Welcome back, ${user.name}!`, 'success');
-      return user;
+      const cleanEmail = (email || '').trim();
+      const cleanPass = password || '';
+
+      if (!cleanEmail || !cleanPass) {
+        throw new Error('Email dan password wajib diisi.');
+      }
+
+      // Authenticate directly with backend server
+      const res = await loginApi({
+        email: cleanEmail,
+        username: cleanEmail,
+        password: cleanPass
+      });
+
+      const { access_token, user } = res;
+      if (!user) {
+        throw new Error('Data pengguna tidak ditemukan.');
+      }
+
+      // Validation 1: Role permission check (Only Admin & Staff allowed in CMS)
+      const normalizedRole = (user.role || '').toLowerCase();
+      if (normalizedRole !== 'admin' && normalizedRole !== 'staff') {
+        throw new Error('Akses ditolak. Akun Anda terdaftar sebagai Pelanggan (Customer). Hanya akun Staff dan Administrator yang diizinkan mengakses CMS Fresh Meadow Dairy.');
+      }
+
+      // Validation 2: Status check
+      if (user.status && user.status.toLowerCase() !== 'active') {
+        throw new Error('Akun Anda sedang dinonaktifkan atau ditangguhkan. Silakan hubungi IT Administrator.');
+      }
+
+      const userSession = {
+        id: user.id,
+        username: user.username,
+        name: user.name || user.username,
+        email: user.email,
+        role: user.role === 'admin' ? 'Admin' : 'Staff',
+        status: user.status === 'active' ? 'Active' : user.status,
+        avatar: user.avatar || (user.role === 'admin' ? '/assets/user-vincent.png' : '/assets/user-amelia.png'),
+        phoneNumber: user.phoneNumber,
+        address: user.address
+      };
+
+      // Persist session & JWT token
+      storageService.setToken(access_token);
+      storageService.setCurrentUser(userSession);
+      setCurrentUserState(userSession);
+
+      // Refresh live application entities with authenticated token
+      refreshAll();
+
+      addToast(`Selamat datang kembali, ${userSession.name}!`, 'success');
+      return userSession;
     } catch (err) {
-      addToast(err.message || 'Login failed', 'error');
-      throw err;
+      const msg = err.response?.data?.msg || err.response?.data?.message || err.message || 'Gagal masuk. Periksa kembali email dan password Anda.';
+      addToast(msg, 'error');
+      throw new Error(msg);
     }
-  }, [addToast]);
+  }, [addToast, refreshAll]);
 
   const logout = useCallback(() => {
     storageService.logout();
     setCurrentUserState(null);
-    addToast('Signed out successfully.', 'info');
+    addToast('Anda telah berhasil keluar (logout).', 'info');
   }, [addToast]);
 
   // Demo Role Switcher
