@@ -31,15 +31,23 @@ export default function Transactions() {
 
   const filteredTransactions = useMemo(() => {
     return transactions.filter((t) => {
+      const tId = (t.id || '').toLowerCase();
+      const tOrderId = (t.orderId || '').toLowerCase();
+      const tCust = (t.customer || '').toLowerCase();
+      const sTerm = (searchTerm || '').toLowerCase();
+
       const matchSearch =
-        t.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        t.orderId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        t.customer.toLowerCase().includes(searchTerm.toLowerCase());
+        tId.includes(sTerm) ||
+        tOrderId.includes(sTerm) ||
+        tCust.includes(sTerm);
 
-      const matchMethod = selectedMethod === 'All' || t.method.toLowerCase().includes(selectedMethod.toLowerCase());
+      const matchMethod = selectedMethod === 'All' || (t.method || '').toLowerCase().includes(selectedMethod.toLowerCase());
 
+      const tStatus = (t.status || '').toLowerCase();
       const matchTab =
-        activeTab === 'All Transactions' || t.status.toLowerCase() === activeTab.toLowerCase();
+        activeTab === 'All Transactions' ||
+        (activeTab === 'Successful' && ['success', 'completed', 'paid'].includes(tStatus)) ||
+        tStatus === activeTab.toLowerCase();
 
       return matchSearch && matchMethod && matchTab;
     });
@@ -48,6 +56,16 @@ export default function Transactions() {
   const totalItems = filteredTransactions.length;
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
   const currentItems = filteredTransactions.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  // Dynamic statistics from real PostgreSQL transactions
+  const totalValueFormatted = useMemo(() => {
+    const sum = transactions.reduce((acc, t) => acc + (Number(t.amount) || 0), 0);
+    return formatRupiah(sum);
+  }, [transactions]);
+
+  const successfulTxnCount = transactions.filter((t) => ['success', 'completed', 'paid'].includes((t.status || '').toLowerCase())).length;
+  const pendingTxnCount = transactions.filter((t) => (t.status || '').toLowerCase() === 'pending').length;
+  const failedOrRefundedTxnCount = transactions.filter((t) => ['failed', 'refunded'].includes((t.status || '').toLowerCase())).length;
 
   return (
     <div className="space-y-4">
@@ -66,31 +84,29 @@ export default function Transactions() {
             icon={BarChart3}
             iconBg="bg-[#EBF2FB] text-[#2563A6]"
             title="Total Value"
-            value="Rp 28.45M"
-            trend="+10.4%"
+            value={totalValueFormatted}
           />
           <StatCard
             icon={ShoppingCart}
             iconBg="bg-[#E9F5EE] text-[#2E945A]"
             title="Successful"
-            value="172"
-            trend="+12.6%"
+            value={successfulTxnCount}
           />
           <StatCard
             icon={CreditCard}
             iconBg="bg-[#FEF7E6] text-[#B87C06]"
             title="Pending"
-            value="12"
-            badgeText="Attention"
-            badgeType="warning"
+            value={pendingTxnCount}
+            badgeText={pendingTxnCount > 0 ? "Attention" : undefined}
+            badgeType={pendingTxnCount > 0 ? "warning" : undefined}
           />
           <StatCard
             icon={AlertOctagon}
             iconBg="bg-[#FEECEB] text-[#D32F2F]"
             title="Failed / Ref."
-            value="2"
-            badgeText="Action"
-            badgeType="danger"
+            value={failedOrRefundedTxnCount}
+            badgeText={failedOrRefundedTxnCount > 0 ? "Action" : undefined}
+            badgeType={failedOrRefundedTxnCount > 0 ? "danger" : undefined}
           />
         </div>
       </div>

@@ -35,15 +35,23 @@ export default function Payments() {
 
   const filteredPayments = useMemo(() => {
     return payments.filter((p) => {
+      const pId = (p.id || '').toLowerCase();
+      const pOrderId = (p.orderId || '').toLowerCase();
+      const pCust = (p.customer || '').toLowerCase();
+      const sTerm = (searchTerm || '').toLowerCase();
+
       const matchSearch =
-        p.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.orderId.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.customer.toLowerCase().includes(searchTerm.toLowerCase());
+        pId.includes(sTerm) ||
+        pOrderId.includes(sTerm) ||
+        pCust.includes(sTerm);
 
-      const matchMethod = selectedMethod === 'All' || p.paymentMethod.toLowerCase().includes(selectedMethod.toLowerCase());
+      const matchMethod = selectedMethod === 'All' || (p.paymentMethod || '').toLowerCase().includes(selectedMethod.toLowerCase());
 
+      const pStatus = (p.status || '').toLowerCase();
       const matchTab =
-        activeTab === 'All Payments' || p.status.toLowerCase() === activeTab.toLowerCase();
+        activeTab === 'All Payments' ||
+        (activeTab === 'Successful' && ['completed', 'success', 'paid'].includes(pStatus)) ||
+        pStatus === activeTab.toLowerCase();
 
       return matchSearch && matchMethod && matchTab;
     });
@@ -52,6 +60,12 @@ export default function Payments() {
   const totalItems = filteredPayments.length;
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
   const currentItems = filteredPayments.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  // Dynamic statistics from PostgreSQL payments
+  const totalPaymentsCount = payments.length;
+  const successfulPaymentsCount = payments.filter((p) => ['completed', 'success', 'paid'].includes((p.status || '').toLowerCase())).length;
+  const awaitingPaymentsCount = payments.filter((p) => (p.status || '').toLowerCase() === 'pending').length;
+  const failedPaymentsCount = payments.filter((p) => ['failed', 'refunded'].includes((p.status || '').toLowerCase())).length;
 
   return (
     <div className="space-y-4">
@@ -70,30 +84,29 @@ export default function Payments() {
             icon={CreditCard}
             iconBg="bg-[#EBF2FB] text-[#2563A6]"
             title="Total"
-            value="186"
+            value={totalPaymentsCount}
           />
           <StatCard
             icon={CheckCircle}
             iconBg="bg-[#E9F5EE] text-[#2E945A]"
             title="Successful"
-            value="172"
-            trend="+12.6%"
+            value={successfulPaymentsCount}
           />
           <StatCard
             icon={Clock}
             iconBg="bg-[#FEF7E6] text-[#B87C06]"
             title="Awaiting"
-            value="12"
-            badgeText="Attention"
-            badgeType="warning"
+            value={awaitingPaymentsCount}
+            badgeText={awaitingPaymentsCount > 0 ? "Attention" : undefined}
+            badgeType={awaitingPaymentsCount > 0 ? "warning" : undefined}
           />
           <StatCard
             icon={XCircle}
             iconBg="bg-[#FEECEB] text-[#D32F2F]"
             title="Failed"
-            value="2"
-            badgeText="Review"
-            badgeType="danger"
+            value={failedPaymentsCount}
+            badgeText={failedPaymentsCount > 0 ? "Review" : undefined}
+            badgeType={failedPaymentsCount > 0 ? "danger" : undefined}
           />
         </div>
       </div>
