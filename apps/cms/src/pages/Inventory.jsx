@@ -32,20 +32,26 @@ export default function Inventory() {
   // Filter logic for Inventory items
   const filteredInventory = useMemo(() => {
     return inventory.filter((item) => {
+      const pName = (item.productName || item.name || '').toLowerCase();
+      const pSku = (item.sku || '').toLowerCase();
+      const pBatch = (item.batchNumber || '').toLowerCase();
+      const sTerm = (searchTerm || '').toLowerCase();
+
       const matchSearch =
-        item.productName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.sku.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.batchNumber.toLowerCase().includes(searchTerm.toLowerCase());
+        pName.includes(sTerm) ||
+        pSku.includes(sTerm) ||
+        pBatch.includes(sTerm);
 
       const matchCategory = selectedCategory === 'All' || true;
-      const matchStatus = selectedStatus === 'All' || item.status.toLowerCase() === selectedStatus.toLowerCase();
+      const itemStatus = (item.status || '').toLowerCase();
+      const matchStatus = selectedStatus === 'All' || itemStatus === selectedStatus.toLowerCase();
 
       // Tab filtering
       if (activeTab === 'Low Stock') {
-        return matchSearch && matchCategory && matchStatus && item.status.toLowerCase() === 'low stock';
+        return matchSearch && matchCategory && (itemStatus === 'low stock' || (Number(item.available ?? item.stock) > 0 && Number(item.available ?? item.stock) <= 10));
       }
       if (activeTab === 'Expiring Soon') {
-        return matchSearch && matchCategory && matchStatus && item.daysLeft > 0 && item.daysLeft <= 14;
+        return matchSearch && matchCategory && Number(item.daysLeft) > 0 && Number(item.daysLeft) <= 14;
       }
       return matchSearch && matchCategory && matchStatus;
     });
@@ -56,11 +62,31 @@ export default function Inventory() {
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
   const currentItems = filteredInventory.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-  // Stats
-  const totalUnits = '2,486';
-  const lowStockCount = inventory.filter((i) => i.status.toLowerCase() === 'low stock').length || 7;
-  const outOfStockCount = inventory.filter((i) => i.status.toLowerCase() === 'out of stock').length || 6;
-  const expiringSoonCount = inventory.filter((i) => i.daysLeft > 0 && i.daysLeft <= 14).length || 12;
+  // Dynamic real-time stats computed from PostgreSQL inventory
+  const totalUnits = useMemo(() => {
+    const total = inventory.reduce((sum, item) => sum + (Number(item.available ?? item.stock) || 0), 0);
+    return total.toLocaleString('id-ID');
+  }, [inventory]);
+
+  const lowStockCount = useMemo(() => {
+    return inventory.filter((i) => {
+      const st = (i.status || '').toLowerCase();
+      const stock = Number(i.available ?? i.stock) || 0;
+      return st === 'low stock' || (stock > 0 && stock <= 10);
+    }).length;
+  }, [inventory]);
+
+  const outOfStockCount = useMemo(() => {
+    return inventory.filter((i) => {
+      const st = (i.status || '').toLowerCase();
+      const stock = Number(i.available ?? i.stock) || 0;
+      return st === 'out of stock' || stock === 0;
+    }).length;
+  }, [inventory]);
+
+  const expiringSoonCount = useMemo(() => {
+    return inventory.filter((i) => (Number(i.daysLeft) > 0 && Number(i.daysLeft) <= 14)).length;
+  }, [inventory]);
 
   return (
     <div className="space-y-4">
@@ -234,8 +260,8 @@ export default function Inventory() {
                               }}
                             />
                             <div>
-                              <h4 className="font-bold text-slate-900 text-xs">{item.productName}</h4>
-                              <span className="text-[11px] text-slate-400">{item.productSize}</span>
+                              <h4 className="font-bold text-slate-900 text-xs">{item.productName || item.name}</h4>
+                              <span className="text-[11px] text-slate-400">{item.productSize || item.unit || '1000 ml'}</span>
                             </div>
                           </div>
                         </td>
@@ -243,13 +269,13 @@ export default function Inventory() {
                         {/* SKU / Batch */}
                         <td className="py-3.5 px-4 font-mono text-[11px]">
                           <span className="text-slate-800 font-semibold block">{item.sku}</span>
-                          <span className="text-slate-400 block">Batch {item.batchNumber}</span>
+                          <span className="text-slate-400 block">Batch {item.batchNumber || `BCH-${item.productId || item.id}`}</span>
                         </td>
 
                         {/* Available */}
                         <td className="py-3.5 px-4">
                           <div className="flex items-center space-x-2">
-                            <span className="font-bold text-slate-800">{item.available} units</span>
+                            <span className="font-bold text-slate-800">{item.available ?? item.stock ?? 0} units</span>
                             <StatusBadge status={item.status} size="sm" />
                           </div>
                         </td>
