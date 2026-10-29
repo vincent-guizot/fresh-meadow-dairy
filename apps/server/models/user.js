@@ -80,13 +80,15 @@ module.exports = (sequelize, DataTypes) => {
   }, {
     hooks: {
       beforeCreate(user) {
-        user.password = encryptPwd(user.password);
+        if (user.password && !user.password.startsWith('$2b$') && !user.password.startsWith('$2a$')) {
+          user.password = encryptPwd(user.password);
+        }
         if (!user.name) {
           user.name = user.username;
         }
       },
       beforeUpdate(user) {
-        if (user.changed('password')) {
+        if (user.changed('password') && !user.password.startsWith('$2b$') && !user.password.startsWith('$2a$')) {
           user.password = encryptPwd(user.password);
         }
       }
