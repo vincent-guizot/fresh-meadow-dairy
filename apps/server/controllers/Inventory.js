@@ -11,22 +11,39 @@ class InventoryController {
       });
 
       const inventoryList = products.map((prod) => {
-        let status = 'Optimal';
-        if (prod.stock === 0) status = 'Habis';
-        else if (prod.stock <= 10) status = 'Menipis';
+        let status = 'Healthy';
+        if (prod.stock === 0) status = 'Out of Stock';
+        else if (prod.stock <= 10) status = 'Low Stock';
+
+        // Calculate daysLeft based on expiredDate if present
+        let daysLeft = 14;
+        if (prod.expiredDate) {
+          const exp = new Date(prod.expiredDate);
+          const now = new Date();
+          const diff = Math.ceil((exp - now) / (1000 * 60 * 60 * 24));
+          daysLeft = isNaN(diff) ? 14 : diff;
+        }
 
         return {
           id: `inv-${prod.id}`,
           productId: prod.id,
           name: prod.name,
-          sku: `FM-${prod.category?.slice(0, 3).toUpperCase() || 'DAI'}-00${prod.id}`,
-          category: prod.category,
+          productName: prod.name,
+          productSize: prod.volume || '1000 ml',
+          sku: `FM-${(prod.category || 'DAI').slice(0, 3).toUpperCase()}-00${prod.id}`,
+          batchNumber: `FM-BCH-${prod.id}`,
+          category: prod.categoryDetail?.name || prod.category || 'Dairy',
           stock: prod.stock,
-          unit: prod.volume || '1 Liter',
-          storageTemp: prod.storageTemp || '2°C - 4°C',
-          shelfLife: prod.expiredDate || '7 Hari',
+          available: prod.stock,
+          lowStockAt: 10,
+          storageType: prod.storageTemp ? `Chilled (${prod.storageTemp})` : 'Chilled (2°C - 4°C)',
+          tempRange: prod.storageTemp || '2°C - 4°C',
+          shelfLife: prod.expiredDate || '14 Hari',
+          expiryDate: prod.expiredDate || '14 Hari',
+          daysLeft,
           status,
-          image: prod.image
+          image: prod.image || '/assets/prod-milk.png',
+          lastUpdated: new Date(prod.updatedAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' })
         };
       });
 
