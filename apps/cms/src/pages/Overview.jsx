@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { formatRupiah } from '../helpers';
@@ -16,8 +16,24 @@ import {
 export default function Overview() {
   const { orders, inventory } = useApp();
 
+  // Dynamic statistics computed from live database entities
+  const totalSalesFormatted = useMemo(() => {
+    const total = orders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
+    return formatRupiah(total);
+  }, [orders]);
+
+  const totalOrdersCount = orders.length;
+  const pendingOrdersCount = orders.filter((o) => (o.status || '').toLowerCase() === 'pending' || (o.paymentStatus || '').toLowerCase() === 'pending').length;
+  const lowStockCount = inventory.filter((i) => (i.status || '').toLowerCase() === 'low stock' || (Number(i.available ?? i.stock) > 0 && Number(i.available ?? i.stock) <= 10)).length;
+
+  // Breakdown for order status
+  const confirmedCount = orders.filter((o) => ['confirmed', 'processing', 'preparing'].includes((o.status || '').toLowerCase())).length;
+  const shippedCount = orders.filter((o) => (o.status || '').toLowerCase() === 'shipped').length;
+  const deliveredCount = orders.filter((o) => (o.status || '').toLowerCase() === 'delivered').length;
+  const cancelledCount = orders.filter((o) => (o.status || '').toLowerCase() === 'cancelled').length;
+
   // Expiry watch items: products expiring soon (daysLeft between 0 and 14)
-  const expiringItems = inventory.filter((i) => i.daysLeft > 0 && i.daysLeft <= 14).slice(0, 3);
+  const expiringItems = inventory.filter((i) => Number(i.daysLeft) > 0 && Number(i.daysLeft) <= 14).slice(0, 3);
 
   return (
     <div className="space-y-4">
@@ -34,31 +50,29 @@ export default function Overview() {
             icon={BarChart3}
             iconBg="bg-[#EBF2FB] text-[#2563A6]"
             title="Total Sales"
-            value="Rp 24.850.000"
-            trend="+12.8%"
+            value={totalSalesFormatted}
           />
           <StatCard
             icon={ShoppingCart}
             iconBg="bg-[#E9F5EE] text-[#2E945A]"
             title="Orders"
-            value="186"
-            trend="+8.2%"
+            value={totalOrdersCount}
           />
           <StatCard
             icon={CreditCard}
             iconBg="bg-[#FEF7E6] text-[#B87C06]"
             title="Pending"
-            value="12"
-            badgeText="Attention"
-            badgeType="warning"
+            value={pendingOrdersCount}
+            badgeText={pendingOrdersCount > 0 ? "Attention" : undefined}
+            badgeType={pendingOrdersCount > 0 ? "warning" : undefined}
           />
           <StatCard
             icon={PackageX}
             iconBg="bg-[#FEECEB] text-[#D32F2F]"
             title="Low Stock"
-            value="7"
-            badgeText="Restock"
-            badgeType="danger"
+            value={lowStockCount}
+            badgeText={lowStockCount > 0 ? "Restock" : undefined}
+            badgeType={lowStockCount > 0 ? "danger" : undefined}
           />
         </div>
       </div>
@@ -215,7 +229,7 @@ export default function Overview() {
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-              <span className="text-2xl font-bold text-[#17324D]">186</span>
+              <span className="text-2xl font-bold text-[#17324D]">{totalOrdersCount}</span>
               <span className="text-[11px] text-slate-400 font-medium">Total Orders</span>
             </div>
           </div>
@@ -225,11 +239,13 @@ export default function Overview() {
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#2563A6]" />
-                <span className="text-slate-600">Processing</span>
+                <span className="text-slate-600">Processing / Confirmed</span>
               </div>
               <div className="space-x-3 text-right">
-                <span className="font-bold text-slate-800">34</span>
-                <span className="text-slate-400">18%</span>
+                <span className="font-bold text-slate-800">{confirmedCount}</span>
+                <span className="text-slate-400">
+                  {totalOrdersCount > 0 ? `${Math.round((confirmedCount / totalOrdersCount) * 100)}%` : '0%'}
+                </span>
               </div>
             </div>
 
@@ -239,8 +255,10 @@ export default function Overview() {
                 <span className="text-slate-600">Shipped</span>
               </div>
               <div className="space-x-3 text-right">
-                <span className="font-bold text-slate-800">62</span>
-                <span className="text-slate-400">33%</span>
+                <span className="font-bold text-slate-800">{shippedCount}</span>
+                <span className="text-slate-400">
+                  {totalOrdersCount > 0 ? `${Math.round((shippedCount / totalOrdersCount) * 100)}%` : '0%'}
+                </span>
               </div>
             </div>
 
@@ -250,8 +268,10 @@ export default function Overview() {
                 <span className="text-slate-600">Delivered</span>
               </div>
               <div className="space-x-3 text-right">
-                <span className="font-bold text-slate-800">78</span>
-                <span className="text-slate-400">42%</span>
+                <span className="font-bold text-slate-800">{deliveredCount}</span>
+                <span className="text-slate-400">
+                  {totalOrdersCount > 0 ? `${Math.round((deliveredCount / totalOrdersCount) * 100)}%` : '0%'}
+                </span>
               </div>
             </div>
 
@@ -261,8 +281,10 @@ export default function Overview() {
                 <span className="text-slate-600">Cancelled</span>
               </div>
               <div className="space-x-3 text-right">
-                <span className="font-bold text-slate-800">12</span>
-                <span className="text-slate-400">6%</span>
+                <span className="font-bold text-slate-800">{cancelledCount}</span>
+                <span className="text-slate-400">
+                  {totalOrdersCount > 0 ? `${Math.round((cancelledCount / totalOrdersCount) * 100)}%` : '0%'}
+                </span>
               </div>
             </div>
           </div>

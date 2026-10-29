@@ -46,16 +46,21 @@ export default function Orders() {
   // Filter logic
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
-      const matchSearch =
-        o.id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        o.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        o.itemsSummary.toLowerCase().includes(searchTerm.toLowerCase());
+      const oId = (o.orderNumber || o.id || '').toLowerCase();
+      const oCust = (o.customerName || o.customer || '').toLowerCase();
+      const oItems = (o.itemsSummary || (o.items ? o.items.map(i => i.name).join(' ') : '')).toLowerCase();
+      const sTerm = (searchTerm || '').toLowerCase();
+
+      const matchSearch = oId.includes(sTerm) || oCust.includes(sTerm) || oItems.includes(sTerm);
 
       const matchPayment =
-        selectedPaymentStatus === 'All' || o.paymentStatus.toLowerCase() === selectedPaymentStatus.toLowerCase();
+        selectedPaymentStatus === 'All' || (o.paymentStatus || '').toLowerCase() === selectedPaymentStatus.toLowerCase();
 
+      const oStatus = (o.status || '').toLowerCase();
       const matchTab =
-        activeTab === 'All Orders' || o.status.toLowerCase() === activeTab.toLowerCase();
+        activeTab === 'All Orders' ||
+        (activeTab === 'Awaiting' && ['pending', 'new', 'confirmed', 'processing'].includes(oStatus)) ||
+        oStatus === activeTab.toLowerCase();
 
       return matchSearch && matchPayment && matchTab;
     });
@@ -65,11 +70,11 @@ export default function Orders() {
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
   const currentItems = filteredOrders.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-  // Stats
-  const totalCount = 186;
-  const awaitingFulfillmentCount = orders.filter((o) => o.status === 'Processing' || o.status === 'New').length || 24;
-  const inDeliveryCount = orders.filter((o) => o.status === 'Shipped').length || 38;
-  const completedCount = orders.filter((o) => o.status === 'Delivered').length || 112;
+  // Dynamic real-time statistics from PostgreSQL orders
+  const totalCount = orders.length;
+  const awaitingFulfillmentCount = orders.filter((o) => ['pending', 'new', 'confirmed', 'processing', 'preparing'].includes((o.status || '').toLowerCase())).length;
+  const inDeliveryCount = orders.filter((o) => (o.status || '').toLowerCase() === 'shipped').length;
+  const completedCount = orders.filter((o) => (o.status || '').toLowerCase() === 'delivered').length;
 
   const handleOpenDetail = (order) => {
     setSelectedOrder(order);

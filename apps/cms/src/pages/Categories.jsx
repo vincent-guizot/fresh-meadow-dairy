@@ -37,10 +37,11 @@ export default function Categories() {
   const filteredCategories = useMemo(() => {
     return categories
       .filter((cat) => {
-        const matchSearch =
-          cat.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          cat.description.toLowerCase().includes(searchTerm.toLowerCase());
-        const matchStatus = selectedStatus === 'All' || cat.status === selectedStatus;
+        const cName = (cat.name || '').toLowerCase();
+        const cDesc = (cat.description || '').toLowerCase();
+        const sTerm = (searchTerm || '').toLowerCase();
+        const matchSearch = cName.includes(sTerm) || cDesc.includes(sTerm);
+        const matchStatus = selectedStatus === 'All' || (cat.status || '').toLowerCase() === selectedStatus.toLowerCase();
         return matchSearch && matchStatus;
       })
       .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
@@ -51,10 +52,10 @@ export default function Categories() {
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
   const currentItems = filteredCategories.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-  // Statistics
-  const totalCount = 9;
-  const activeCount = categories.filter((c) => c.status === 'Active').length || 8;
-  const unassignedCount = 3;
+  // Dynamic statistics from PostgreSQL categories
+  const totalCount = categories.length;
+  const activeCount = categories.filter((c) => (c.status || '').toLowerCase() === 'active').length;
+  const unassignedCount = categories.filter((c) => !c.productsCount || c.productsCount === 0).length;
 
   // Move up/down order helper
   const handleMoveOrder = (catId, direction) => {
