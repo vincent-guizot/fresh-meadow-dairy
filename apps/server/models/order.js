@@ -90,8 +90,9 @@ module.exports = (sequelize, DataTypes) => {
       defaultValue: 0
     },
     timeline: {
-      type: DataTypes.TEXT,
-      allowNull: true
+      type: DataTypes.JSONB,
+      allowNull: true,
+      defaultValue: []
     }
   }, {
     sequelize,

@@ -25,11 +25,11 @@ module.exports = (sequelize, DataTypes) => {
     },
     previousStock: {
       type: DataTypes.INTEGER,
-      allowNull: false
+      allowNull: true
     },
     newStock: {
       type: DataTypes.INTEGER,
-      allowNull: false
+      allowNull: true
     },
     reason: {
       type: DataTypes.STRING,
