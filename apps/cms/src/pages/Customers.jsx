@@ -40,13 +40,18 @@ export default function Customers() {
 
   const filteredCustomers = useMemo(() => {
     return customers.filter((c) => {
+      const cName = (c.name || c.username || '').toLowerCase();
+      const cEmail = (c.email || '').toLowerCase();
+      const cPhone = (c.phoneNumber || c.phone || '').toLowerCase();
+      const sTerm = (searchTerm || '').toLowerCase();
+
       const matchSearch =
-        c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        c.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        c.phone.toLowerCase().includes(searchTerm.toLowerCase());
+        cName.includes(sTerm) ||
+        cEmail.includes(sTerm) ||
+        cPhone.includes(sTerm);
 
       const matchTab =
-        activeTab === 'All Customers' || c.status.toLowerCase() === activeTab.toLowerCase();
+        activeTab === 'All Customers' || (c.status || '').toLowerCase() === activeTab.toLowerCase();
 
       return matchSearch && matchTab;
     });
@@ -55,6 +60,12 @@ export default function Customers() {
   const totalItems = filteredCustomers.length;
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
   const currentItems = filteredCustomers.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  // Dynamic real-time statistics from PostgreSQL customers
+  const totalCustomersCount = customers.length;
+  const activeCustomersCount = customers.filter((c) => (c.status || '').toLowerCase() === 'active').length;
+  const newCustomersCount = customers.filter((c) => (c.status || '').toLowerCase() === 'new' || !c.totalSpent).length;
+  const inactiveCustomersCount = customers.filter((c) => (c.status || '').toLowerCase() === 'inactive').length;
 
   // Customer's orders
   const customerOrders = useMemo(() => {
@@ -92,27 +103,25 @@ export default function Customers() {
             icon={Users}
             iconBg="bg-[#EBF2FB] text-[#2563A6]"
             title="Total"
-            value="1,284"
-            trend="+8.4%"
+            value={totalCustomersCount}
           />
           <StatCard
             icon={UserPlus}
             iconBg="bg-[#E9F5EE] text-[#2E945A]"
             title="New"
-            value="86"
-            trend="+12.1%"
+            value={newCustomersCount}
           />
           <StatCard
             icon={RotateCcw}
             iconBg="bg-[#FEF7E6] text-[#B87C06]"
-            title="Returning"
-            value="72%"
+            title="Active"
+            value={activeCustomersCount}
           />
           <StatCard
             icon={UserX}
             iconBg="bg-[#FEECEB] text-[#D32F2F]"
             title="Inactive"
-            value="34"
+            value={inactiveCustomersCount}
           />
         </div>
       </div>

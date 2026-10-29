@@ -34,15 +34,17 @@ export default function Staff() {
 
   const filteredStaff = useMemo(() => {
     return staff.filter((s) => {
-      const matchSearch =
-        s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        s.email.toLowerCase().includes(searchTerm.toLowerCase());
+      const sName = (s.name || s.username || '').toLowerCase();
+      const sEmail = (s.email || '').toLowerCase();
+      const sTerm = (searchTerm || '').toLowerCase();
 
-      const matchRole = selectedRole === 'All' || s.role === selectedRole;
-      const matchStatus = selectedStatus === 'All' || s.status === selectedStatus;
+      const matchSearch = sName.includes(sTerm) || sEmail.includes(sTerm);
+
+      const matchRole = selectedRole === 'All' || (s.role || '').toLowerCase() === selectedRole.toLowerCase();
+      const matchStatus = selectedStatus === 'All' || (s.status || '').toLowerCase() === selectedStatus.toLowerCase();
 
       const matchTab =
-        activeTab === 'All Staff' || s.status.toLowerCase() === activeTab.toLowerCase();
+        activeTab === 'All Staff' || (s.status || '').toLowerCase() === activeTab.toLowerCase();
 
       return matchSearch && matchRole && matchStatus && matchTab;
     });
@@ -52,11 +54,11 @@ export default function Staff() {
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
   const currentItems = filteredStaff.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-  // Stats
-  const totalCount = 12;
-  const activeCount = staff.filter((s) => s.status === 'Active').length || 10;
-  const invitedCount = staff.filter((s) => s.status === 'Invited').length || 1;
-  const suspendedCount = staff.filter((s) => s.status === 'Suspended').length || 1;
+  // Dynamic statistics from PostgreSQL staff
+  const totalCount = staff.length;
+  const activeCount = staff.filter((s) => (s.status || '').toLowerCase() === 'active').length;
+  const invitedCount = staff.filter((s) => (s.status || '').toLowerCase() === 'invited').length;
+  const suspendedCount = staff.filter((s) => (s.status || '').toLowerCase() === 'suspended').length;
 
   return (
     <div className="space-y-4">
