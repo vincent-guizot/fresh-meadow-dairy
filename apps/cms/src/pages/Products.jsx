@@ -40,11 +40,14 @@ export default function Products() {
   // Filter & Search Logic
   const filteredProducts = useMemo(() => {
     return products.filter((p) => {
-      const matchSearch =
-        p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.sku.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchCategory = selectedCategory === 'All' || p.category === selectedCategory;
-      const matchStatus = selectedStatus === 'All' || p.status === selectedStatus;
+      const pName = (p.name || '').toLowerCase();
+      const pSku = (p.sku || '').toLowerCase();
+      const sTerm = (searchTerm || '').toLowerCase();
+      const matchSearch = pName.includes(sTerm) || pSku.includes(sTerm);
+      const prodCategory = (p.categoryDetail?.name || p.category || '').toLowerCase();
+      const matchCategory = selectedCategory === 'All' || prodCategory === selectedCategory.toLowerCase();
+      const prodStatus = (p.status || (p.stock === 0 ? 'Out of Stock' : p.stock <= 10 ? 'Low Stock' : 'Active')).toLowerCase();
+      const matchStatus = selectedStatus === 'All' || prodStatus === selectedStatus.toLowerCase();
       return matchSearch && matchCategory && matchStatus;
     }).sort((a, b) => {
       if (sortBy === 'Price: Low to High') return a.price - b.price;
@@ -59,11 +62,11 @@ export default function Products() {
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
   const currentItems = filteredProducts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-  // Overall statistics
-  const totalCount = 128; // Display catalog count as shown in screenshot
-  const activeCount = products.filter((p) => p.status === 'Active').length || 112;
-  const outOfStockCount = products.filter((p) => p.status === 'Out of Stock').length || 6;
-  const lowStockCount = products.filter((p) => p.status === 'Low Stock').length || 7;
+  // Dynamic real-time statistics from PostgreSQL products
+  const totalCount = products.length;
+  const activeCount = products.filter((p) => (p.status || '').toLowerCase() === 'active' || (Number(p.stock) > 10)).length;
+  const outOfStockCount = products.filter((p) => (p.status || '').toLowerCase() === 'out of stock' || Number(p.stock) === 0).length;
+  const lowStockCount = products.filter((p) => (p.status || '').toLowerCase() === 'low stock' || (Number(p.stock) > 0 && Number(p.stock) <= 10)).length;
 
   return (
     <div className="space-y-4">
@@ -226,7 +229,7 @@ export default function Products() {
                     <td className="py-3.5 px-6">
                       <div className="flex items-center space-x-3">
                         <img
-                          src={prod.coverImage || prod.images?.[0] || '/assets/prod-milk.png'}
+                          src={prod.image || prod.coverImage || prod.images?.[0] || '/assets/prod-milk.png'}
                           alt={prod.name}
                           className="w-11 h-11 rounded-xl object-contain bg-white border border-slate-200/80 p-0.5"
                           onError={(e) => {

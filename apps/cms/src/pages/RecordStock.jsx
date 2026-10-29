@@ -334,7 +334,7 @@ export default function RecordStock() {
             {/* Product summary */}
             <div className="flex items-center space-x-3 pb-4 border-b border-slate-100">
               <img
-                src={currentProduct?.coverImage || '/assets/prod-milk.png'}
+                src={currentProduct?.image || currentProduct?.coverImage || '/assets/prod-milk.png'}
                 alt={currentProduct?.name}
                 className="w-14 h-14 rounded-xl object-contain bg-white border border-slate-200 p-1"
                 onError={(e) => {

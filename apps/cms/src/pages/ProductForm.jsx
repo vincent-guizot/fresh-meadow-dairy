@@ -81,10 +81,9 @@ export default function ProductForm() {
         setShelfLifeDays(found.shelfLifeDays ? String(found.shelfLifeDays) : '7');
         setTemperatureRange(found.temperatureRange || '2–6 °C');
         setIngredients(found.ingredients || '');
-        if (found.images && found.images.length > 0) {
-          setImages(found.images);
-          setCoverImage(found.coverImage || found.images[0]);
-        }
+        const img = found.image || found.coverImage || (found.images && found.images[0]) || '/assets/prod-milk.png';
+        setImages(found.images && found.images.length > 0 ? found.images : [img]);
+        setCoverImage(img);
         if (found.variants && found.variants.length > 0) {
           setVariants(found.variants.map((v) => ({ ...v, price: String(v.price) })));
         }
@@ -184,6 +183,7 @@ export default function ProductForm() {
       ingredients,
       images,
       coverImage,
+      image: coverImage || (images && images[0]) || '/assets/prod-milk.png',
       variants: variants.map((v) => ({ ...v, price: parseInt(v.price, 10) || 0 })),
       batchNumber: isEditMode ? undefined : `FM-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}`,
       expiryDate: `${new Date().getDate() + 7} Nov 2026`
