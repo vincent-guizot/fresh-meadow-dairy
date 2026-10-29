@@ -75,25 +75,134 @@ export function AppProvider({ children }) {
         getStockMovementsApi()
       ]);
 
-      if (prods.status === 'fulfilled' && Array.isArray(prods.value) && prods.value.length > 0) {
-        setProductsState(prods.value);
+      if (prods.status === 'fulfilled' && Array.isArray(prods.value)) {
+        const normalizedProds = prods.value.map((p) => ({
+          ...p,
+          id: p.id,
+          name: p.name,
+          sku: p.sku || `FM-${(p.category || 'DAI').slice(0, 3).toUpperCase()}-00${p.id}`,
+          category: p.categoryDetail?.name || p.category || 'Milk',
+          price: Number(p.price) || 0,
+          stock: Number(p.stock) || 0,
+          status: p.status || (Number(p.stock) === 0 ? 'Out of Stock' : Number(p.stock) <= 10 ? 'Low Stock' : 'Active'),
+          image: p.image || '/assets/prod-milk.png',
+          coverImage: p.image || '/assets/prod-milk.png',
+          images: [p.image || '/assets/prod-milk.png'],
+          storageType: p.storageTemp ? `Chilled (${p.storageTemp})` : 'Chilled (2°C - 4°C)',
+          shelfLifeDays: 7,
+          updatedAt: p.updatedAt ? new Date(p.updatedAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Today'
+        }));
+        setProductsState(normalizedProds);
       }
-      if (cats.status === 'fulfilled' && Array.isArray(cats.value) && cats.value.length > 0) {
-        setCategoriesState(cats.value);
+
+      if (cats.status === 'fulfilled' && Array.isArray(cats.value)) {
+        const normalizedCats = cats.value.map((c) => ({
+          ...c,
+          id: c.id,
+          name: c.name,
+          slug: c.slug || (c.name ? c.name.toLowerCase().replace(/\s+/g, '-') : 'cat'),
+          description: c.description || `Fresh dairy products in ${c.name} category`,
+          status: c.status || 'Active',
+          icon: c.icon || '🥛',
+          productsCount: c.productsCount !== undefined ? c.productsCount : 0
+        }));
+        setCategoriesState(normalizedCats);
       }
-      if (ords.status === 'fulfilled' && Array.isArray(ords.value) && ords.value.length > 0) {
-        setOrdersState(ords.value);
+
+      if (ords.status === 'fulfilled' && Array.isArray(ords.value)) {
+        const normalizedOrds = ords.value.map((o) => ({
+          ...o,
+          id: o.orderNumber || `ORD-${o.id}`,
+          orderNumber: o.orderNumber || `ORD-${o.id}`,
+          customer: o.customerName || (o.customer ? o.customer.name : 'Customer'),
+          customerName: o.customerName || (o.customer ? o.customer.name : 'Customer'),
+          customerEmail: o.customerEmail || (o.customer ? o.customer.email : ''),
+          customerPhone: o.customerPhone || (o.customer ? o.customer.phoneNumber : ''),
+          total: Number(o.total) || 0,
+          subtotal: Number(o.subtotal) || Number(o.total) || 0,
+          status: o.status || 'Pending',
+          paymentStatus: o.paymentStatus || 'Pending',
+          paymentMethod: o.paymentMethod || 'QRIS',
+          date: o.createdAt ? new Date(o.createdAt).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Today',
+          itemsSummary: o.items && o.items.length > 0 ? o.items.map(i => `${i.name} (x${i.quantity})`).join(', ') : 'Fresh Dairy Order'
+        }));
+        setOrdersState(normalizedOrds);
+
+        // Derive transactions from real database orders
+        const derivedTxns = normalizedOrds.map((o) => ({
+          id: `TXN-${o.id}`,
+          orderId: o.orderNumber || o.id,
+          customer: o.customer,
+          amount: o.total,
+          method: o.paymentMethod,
+          status: o.paymentStatus === 'Paid' ? 'Success' : o.paymentStatus === 'Refunded' ? 'Refunded' : 'Pending',
+          date: o.date,
+          reference: `REF-${o.id}`
+        }));
+        setTransactionsState(derivedTxns);
+
+        // Derive payments from real database orders
+        const derivedPayments = normalizedOrds.map((o) => ({
+          id: `PAY-${o.id}`,
+          orderId: o.orderNumber || o.id,
+          customer: o.customer,
+          paymentMethod: o.paymentMethod,
+          amount: o.total,
+          status: o.paymentStatus === 'Paid' ? 'Completed' : o.paymentStatus === 'Refunded' ? 'Refunded' : 'Pending',
+          date: o.date
+        }));
+        setPaymentsState(derivedPayments);
       }
-      if (custs.status === 'fulfilled' && Array.isArray(custs.value) && custs.value.length > 0) {
-        setCustomersState(custs.value);
+
+      if (custs.status === 'fulfilled' && Array.isArray(custs.value)) {
+        const normalizedCusts = custs.value.map((c) => ({
+          ...c,
+          id: c.id,
+          name: c.name || c.username,
+          email: c.email,
+          phone: c.phoneNumber || c.phone || '-',
+          phoneNumber: c.phoneNumber || c.phone || '-',
+          status: c.status === 'active' ? 'Active' : c.status === 'inactive' ? 'Inactive' : 'Active',
+          avatar: c.avatar || '/assets/user-vincent.png',
+          totalSpent: c.totalSpent || 0,
+          ordersCount: c.ordersCount || 0
+        }));
+        setCustomersState(normalizedCusts);
       }
-      if (stff.status === 'fulfilled' && Array.isArray(stff.value) && stff.value.length > 0) {
-        setStaffState(stff.value);
+
+      if (stff.status === 'fulfilled' && Array.isArray(stff.value)) {
+        const normalizedStaff = stff.value.map((s) => ({
+          ...s,
+          id: s.id,
+          name: s.name || s.username,
+          email: s.email,
+          role: s.role === 'admin' ? 'Admin' : s.role === 'staff' ? 'Staff' : s.role || 'Staff',
+          status: s.status === 'active' ? 'Active' : s.status || 'Active',
+          avatar: s.avatar || '/assets/user-vincent.png'
+        }));
+        setStaffState(normalizedStaff);
       }
-      if (inv.status === 'fulfilled' && Array.isArray(inv.value) && inv.value.length > 0) {
-        setInventoryState(inv.value);
+
+      if (inv.status === 'fulfilled' && Array.isArray(inv.value)) {
+        const normalizedInv = inv.value.map((item) => ({
+          ...item,
+          productName: item.productName || item.name || 'Dairy Product',
+          name: item.name || item.productName || 'Dairy Product',
+          productSize: item.productSize || item.unit || '1000 ml',
+          sku: item.sku || `FM-DAI-00${item.productId || item.id}`,
+          batchNumber: item.batchNumber || `BCH-${item.productId || item.id}`,
+          available: Number(item.available ?? item.stock) || 0,
+          stock: Number(item.stock ?? item.available) || 0,
+          status: item.status || (Number(item.available ?? item.stock) === 0 ? 'Out of Stock' : Number(item.available ?? item.stock) <= 10 ? 'Low Stock' : 'Healthy'),
+          daysLeft: item.daysLeft !== undefined ? item.daysLeft : 14,
+          storageType: item.storageType || 'Chilled',
+          expiryDate: item.expiryDate || '14 Hari',
+          image: item.image || '/assets/prod-milk.png'
+        }));
+        setInventoryState(normalizedInv);
       }
-      if (moves.status === 'fulfilled' && Array.isArray(moves.value) && moves.value.length > 0) {
+
+      if (moves.status === 'fulfilled' && Array.isArray(moves.value)) {
         setStockMovementsState(moves.value);
       }
     } catch (err) {
