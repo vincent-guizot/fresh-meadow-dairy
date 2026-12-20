@@ -4,172 +4,120 @@
 
 # 🥛 Fresh Meadow Dairy Platform
 
-**Fresh Meadow Dairy** adalah platform manajemen peternakan susu terintegrasi dari hulu ke hilir (*farm-to-table*) sekaligus etalase toko digital langsung ke konsumen (*direct-to-consumer*). Platform ini menyatukan sistem operasional internal (Content Management System / CMS), server backend RESTful API berantai dingin (*cold-chain*), dan aplikasi toko daring (*e-commerce storefront*) bagi pelanggan.
+**Version:** 1.2.0  
+**Contract Standard:** Contract Kit (`Lighthouse 1.4.0`)  
+
+**Fresh Meadow Dairy** adalah platform manajemen peternakan susu terintegrasi dari hulu ke hilir (*farm-to-table*) sekaligus etalase toko digital langsung ke konsumen (*direct-to-consumer*). Platform ini menyatukan server backend RESTful API berantai dingin (*cold-chain*), sistem operasional internal (Operations CMS), dan aplikasi toko daring (*e-commerce storefront*) bagi pelanggan.
 
 ---
 
 ## 🌐 Layanan Lokal (Localhost Development URLs)
 
-Setiap aplikasi berjalan secara mandiri pada port lokalnya masing-masing:
-
 | Aplikasi / Direktori | Localhost URL | Port | Deskripsi & Tech Stack |
 | :--- | :--- | :---: | :--- |
-| **`apps/server`** | [http://localhost:3120](http://localhost:3120) | `3120` | **Core RESTful API & Cold-Chain Engine**<br>Express.js 4.x, Sequelize ORM, PostgreSQL, JWT Auth, Cloudinary (opsional) |
-| **`apps/cms`** | [http://localhost:3125](http://localhost:3125) | `3125` | **Dairy Operations & Admin Portal**<br>React 18, Vite, Tailwind CSS v4, Context/Custom Hooks, Modal Dialogs |
-| **`apps/web-user`** | [http://localhost:3130](http://localhost:3130) | `3130` | **Customer E-Commerce Storefront**<br>Next.js 14 (App Router), Base UI, Zustand, Framer Motion, Axios |
-
-> **Catatan Database:** PostgreSQL berjalan secara lokal pada port `1000` dengan nama basis data `cms-fmd`.
+| **`applications/api`** | `http://localhost:3120` | `3120` | **Core RESTful API & Cold-Chain Engine**<br>Express.js 4, Sequelize 6 (`sequelize-cli`), PostgreSQL 17 / Neon, UUID + `snake_case` schema, 6-Key Contract, JWT + Refresh, Swagger (`/api/docs`), Cloudinary + Local Fallback |
+| **`applications/cms`** | `http://localhost:3125` | `3125` | **Dairy Operations & Admin Portal**<br>React 18, Vite 6, Tailwind CSS v4, Redux Toolkit + Context, React Router (`src/routes/`), Vitest |
+| **`applications/web-user`** | `http://localhost:3130` | `3130` | **Customer E-Commerce Storefront**<br>Next.js 14 (App Router), Base UI, MUI Base, Zustand v5, Framer Motion, Tailwind CSS v3, Vitest |
 
 ---
 
 ## 🏗️ Struktur & Arsitektur Proyek
 
-```
+```text
 fresh-meadow-dairy/
-├── apps/
-│   ├── cms/              # Dashboard operasional & inventaris peternakan (Port 3125)
-│   ├── server/           # Backend REST API & manajemen cold-chain (Port 3120)
-│   └── web-user/         # Toko e-commerce pelanggan berbasis Next.js 14 (Port 3130)
-├── screenshots/          # Dokumentasi visual antarmuka CMS & E-Commerce
+├── applications/
+│   ├── api/                        # Backend REST API & Cold-Chain Engine (Port 3120)
+│   │   ├── common/contract/        # 6-key response envelope & pagination helpers
+│   │   ├── config/config.cjs       # Neon PG 17 & local PostgreSQL configuration
+│   │   ├── constants/              # ROLES, APP_META, ERROR_CODES, 5 mandatory seed users
+│   │   ├── controllers/            # User, Category, Product, Order, Inventory, Overview
+│   │   ├── docs/openapi.js         # OpenAPI 3.0 specification (/api/docs)
+│   │   ├── helpers/                # Bcryptjs, JWT access/refresh, Cloudinary/local upload
+│   │   ├── middlewares/            # X-Request-Id, JWT auth + RBAC, Multer, 6-key error handler
+│   │   ├── migrations/             # 01..07 UUID + snake_case tables
+│   │   ├── models/                 # Sequelize models (underscored: true, camelCase JSON)
+│   │   ├── observability/          # /health, /version, /public, /monitoring (admin), /activities (admin)
+│   │   ├── routes/                 # /auth, /users, /categories, /products, /orders, /inventory, /overview
+│   │   ├── scripts/                # db-create.js (auto-skips Neon) & check-source.js
+│   │   ├── seeders/                # Idempotent seeder (5 default users + dairy catalog & orders)
+│   │   └── tests/                  # Jest + Supertest PostgreSQL E2E suites
+│   ├── cms/                        # Operations & Inventory CMS (Port 3125)
+│   │   ├── src/
+│   │   │   ├── app/                # App root & Redux store
+│   │   │   ├── components/         # Layout, Sidebar, Topbar, ProtectedRoute, modals
+│   │   │   ├── constants/          # App constants & demo quick-fill accounts
+│   │   │   ├── context/            # AppContext live API bindings
+│   │   │   ├── helpers/            # Formatters, validators, stock helpers
+│   │   │   ├── hooks/              # Custom hooks (debounce, pagination, confirmation)
+│   │   │   ├── pages/              # 16 operational CMS views
+│   │   │   ├── routes/             # createBrowserRouter (index.jsx)
+│   │   │   ├── services/           # Centralized Axios client (api.js) + 6-key unwrap helpers
+│   │   │   └── styles/             # Design tokens & Tailwind v4 CSS
+│   │   └── tests/                  # Vitest contract tests
+│   └── web-user/                   # Customer Storefront Next.js 14 (Port 3130)
+│       ├── src/
+│       │   ├── app/                # Next.js App Router (/, /cart, /profile) — no src/server/
+│       │   ├── components/         # Hero, ProductGrid, CartDrawer, CheckoutModal, AuthModal
+│       │   ├── constants/          # Storefront constants & cold-chain settings
+│       │   ├── hooks/              # useCart, useCustomerAuth, useProducts, useMounted
+│       │   ├── services/           # Centralized Axios client (api.js) + domain services
+│       │   ├── store/              # Zustand persisted stores (auth & cart)
+│       │   └── styles/             # Design tokens (tokens.css)
+│       └── tests/                  # Vitest contract tests
+├── screenshots/                    # Dokumentasi visual antarmuka CMS & Storefront
+├── docker-compose.yml              # PostgreSQL 17 + API + CMS + Storefront
+├── package.json                    # Root workspace script delegator
 └── README.md
 ```
 
 ---
 
-## 📦 Detail Aplikasi & Tech Stack
+## 🔐 Default Seed Users (Password: `123`)
 
-### 1. `apps/cms` — Dairy Operations & Management Portal
-* **Framework:** React 18 dengan Vite bundler.
-* **Styling:** Tailwind CSS v4 dengan variabel desain kustom di `src/styles/`.
-* **Arsitektur:** Hirarki komponen modular dengan custom hooks (`useAuth`, `useProducts`), service layers terisolasi, dan React Portal confirmation modal untuk aksi kritikal (Tambah/Edit Produk, Tambah/Edit Kategori, Catat Stok, Tambah Staff, Tambah Pelanggan).
-* **Fitur Utama:**
-  * Overview dashboard dengan metrik suhu pendingin & peringatan stok menipis.
-  * Manajemen katalog produk dengan parameter rantai dingin (*storage temperature*, masa simpan).
-  * Pencatatan stok batch & penyesuaian inventaris waktu-nyata.
-  * Taksonomi kategori susu & produk olahan.
-  * Pelacakan pesanan, status pemenuhan (*fulfillment*), dan pembayaran.
-  * Manajemen peran staf (*Role-Based Access Control*) & registri pelanggan.
-  * Antarmuka login bertema pastoral (*dual-panel branded login*).
+Seluruh 5 akun wajib di-seed secara idempoten (`yarn db:seed`) menggunakan `bcryptjs` dengan password **`123`** (ditambah akun staf & pelanggan domain dengan password `123`):
 
-### 2. `apps/server` — REST API & Business Logic Engine
-* **Framework:** Express.js 4.x
-* **Port Server:** `3120`
-* **ORM & Database:** Sequelize ORM dengan PostgreSQL (Port: `1000`, DB: `cms-fmd`)
-* **Arsitektur:** Refactored MVC structure (`controllers/`, `routes/`, `middlewares/`, `helpers/`)
-* **Autentikasi & Keamanan:** JWT (JSON Web Tokens), enkripsi kata sandi Bcrypt, serta proteksi otorisasi kepemilikan data.
-* **Integrasi Unggah Fleksibel (Cloudinary & Local Fallback):**
-  * Terpasang *smart fallback logic*: jika variabel environment Cloudinary tersedia, berkas diunggah ke Cloudinary; jika tidak disetel, sistem secara otomatis dan aman beralih menyimpan berkas di folder lokal `/uploads`.
-* **Pengujian Otomatis:** 100% lulus pada seluruh suite pengujian otomatis (`jest` & `supertest`) untuk autentikasi dan siklus Product CRUD.
-
-### 3. `apps/web-user` — Customer-Facing E-Commerce Storefront
-* **Framework:** Next.js 14 (App Router)
-* **Port Web:** `3130`
-* **Bahasa:** JavaScript murni (`.js` / `.jsx`)
-* **Styling & Desain:** Tailwind CSS yang diselaraskan 100% dengan identitas CMS Fresh Meadow Dairy:
-  * `fmd-blue` (`#2563A6` & hover `#1C4E86`)
-  * `fmd-green` (`#356B4B` & hover `#2A573B`)
-  * `fmd-navy` (`#17324D` deep navy typography)
-  * `fmd-cream` (`#FAF7EF` canvas & `#FAF8F3` warm card)
-  * `fmd-yellow` (`#F4C95D` butter gold accent)
-* **Fitur Utama:**
-  * Header bernavigasi pastoral dengan sensor temperatur rantai dingin aktif (*2°C - 4°C Live Sensor*) & live search.
-  * Hero section padang rumput bersertifikasi *100% Sapi Jersey Grass-Fed*.
-  * Katalog produk dengan filter kategori interaktif, pengurutan harga/rating, dan kartu produk berindikator suhu.
-  * Detail produk interaktif dengan Base UI Dialog & multi-tab spesifikasi (Cerita & Sumber, Nutrisi, Rantai Dingin).
-  * Slide-over troli belanja (*cart drawer*) dengan opsi kemasan insulasi termal foil ganda & pemilihan slot pengantaran subuh (*06:00 - 08:00 WIB*).
-  * Autentikasi pelanggan terintegrasi (*Modal Masuk & Daftar Pelanggan*).
-  * Alur checkout terproteksi login dengan pilihan metode pembayaran (QRIS, Virtual Account, COD).
-  * Riwayat pesanan pelanggan (*Order History Modal*) yang melacak status rantai dingin setiap pesanan.
-  * Edukasi 4 pilar rantai dingin tanpa putus dan insentif pengembalian botol kaca ramah lingkungan (Rp 5.000/botol).
+| Email | Role | Akses |
+| :--- | :---: | :--- |
+| `vincent@owner.com` | `admin` | CMS Penuh + `/monitoring` & `/activities` |
+| `admin@mail.com` | `admin` | CMS Penuh + `/monitoring` & `/activities` |
+| `tests@mail.com` | `admin` | QA & E2E Admin + `/monitoring` & `/activities` |
+| `dino@mail.com` | `staff` | CMS Operasional (Produk, Kategori, Inventaris, Pesanan) |
+| `dina@mail.com` | `customer` | Storefront Pelanggan (`web-user`) & Checkout |
 
 ---
 
 ## 🚀 Panduan Memulai Cepat (Getting Started)
 
-### Prasyarat
-* **Node.js:** v18.x atau v20+
-* **Package Manager:** `yarn`
-* **Database:** PostgreSQL (berjalan di port `1000`)
-
----
-
-### Langkah 1: Pengaturan Basis Data (Database Setup)
-Pastikan PostgreSQL telah aktif pada port `1000`. Buka terminal dan jalankan migrasi:
-
+### 1. Konfigurasi Environment
 ```bash
-# Masuk ke direktori server
-cd apps/server
+cp applications/api/.env.example applications/api/.env
+cp applications/cms/.env.example applications/cms/.env
+cp applications/web-user/.env.example applications/web-user/.env
+```
+> Mendukung **Neon PostgreSQL 17** (`DATABASE_URL` & `DIRECT_URL` dengan SSL otomatis dan auto-skip `CREATE DATABASE`) maupun PostgreSQL 17 lokal.
 
-# Pasang dependensi
-yarn install
-
-# Buat database, jalankan migrasi, dan isi data awal (seeding)
-yarn run db:create
-yarn run db:migrate
-yarn run db:seed:all
+### 2. Instalasi & Setup Database (dari Root)
+```bash
+yarn install:all
+yarn db:create
+yarn db:migrate
+yarn db:seed
+# Atau rebuild bersih:
+yarn db:reset
 ```
 
----
-
-### Langkah 2: Menjalankan Server Backend API (Port 3120)
+### 3. Menjalankan Layanan
 ```bash
-cd apps/server
-yarn dev
-# Server aktif di: http://localhost:3120
+yarn dev:api        # http://localhost:3120 (Swagger: http://localhost:3120/api/docs)
+yarn dev:cms        # http://localhost:3125
+yarn dev:web-user   # http://localhost:3130
 ```
 
----
-
-### Langkah 3: Menjalankan Dashboard Operasional CMS (Port 3125)
+### 4. Pengujian & Build Produksi
 ```bash
-cd apps/cms
-yarn install
-yarn dev
-# CMS aktif di: http://localhost:3125
+yarn test           # Menjalankan Jest E2E (API) + Vitest (CMS & Storefront)
+yarn build          # Build verifikasi API + Vite CMS + Next.js Storefront
 ```
-
----
-
-### Langkah 4: Menjalankan Toko E-Commerce Pelanggan (Port 3130)
-```bash
-cd apps/web-user
-yarn install
-yarn dev
-# Web Storefront aktif di: http://localhost:3130
-```
-
----
-
-## 🧪 Pengujian Otomatis (Automated Testing)
-
-API backend dilengkapi dengan test suite otomatis menggunakan Jest & Supertest:
-
-```bash
-cd apps/server
-yarn test
-```
-
-**Ringkasan Cakupan Pengujian:**
-* ✅ `POST /users/login` — Autentikasi berhasil, email tidak terdaftar, sandi salah, validasi kolom wajib (401 / 400).
-* ✅ `POST /users/register` — Registrasi pengguna baru, pencegahan duplikasi email, validasi format data.
-* ✅ `GET /products` — Pengambilan seluruh daftar produk aktif.
-* ✅ `POST /products` — Pembuatan produk baru lengkap dengan parameter penyimpanan rantai dingin.
-* ✅ `PUT /products/:id` — Pembaruan rincian produk dan validasi hak akses kepemilikan.
-* ✅ `DELETE /products/:id` — Penghapusan aman produk dan pembersihan inventaris terkait.
-
----
-
-## 🎨 Aset Visual & Dokumentasi Antarmuka
-
-Tangkapan layar antarmuka CMS dan etalase toko tersedia di folder [`screenshots/`](./screenshots):
-* `Overview.png` — Dashboard utama dan metrik operasional harian
-* `Products.png` & `Add Product.png` — Katalog produk dan formulir pembuatan produk
-* `Categories.png` & `Add Category.png` — Formulir taksonomi kategori
-* `Inventory.png` & `Record Stock.png` — Manajemen stok ruang pendingin (*cold-storage*)
-* `Orders.png` & `Payments.png` — Pencatatan logistik & status pelunasan transaksi
-* `Staff.png` & `Add Staff.png` — Manajemen akun staf & hak akses
-* `Customers.png` & `Add Customer.png` — Registri pelanggan terdaftar
-* `Login.png` — Antarmuka login bertema padang rumput alami
 
 ---
 

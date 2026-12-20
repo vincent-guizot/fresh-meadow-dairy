@@ -51,7 +51,7 @@ A high-performance, customer-facing digital e-commerce storefront for Fresh Mead
 
 ### 1. Install Dependencies
 ```bash
-cd apps/web-user
+cd applications/web-user
 yarn install
 ```
 
@@ -61,8 +61,9 @@ yarn dev
 # Access the storefront at http://localhost:3130
 ```
 
-### 3. Production Build & Start
+### 3. Production Build, Test & Start
 ```bash
+yarn test
 yarn build
 yarn start
 ```
