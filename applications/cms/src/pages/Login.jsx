@@ -63,7 +63,7 @@ export default function Login() {
     }
   };
 
-  const handleDemoFill = (demoEmail, demoPass = "password123") => {
+  const handleDemoFill = (demoEmail, demoPass = "123") => {
     setEmail(demoEmail);
     setPassword(demoPass);
     setError("");
@@ -212,25 +212,32 @@ export default function Login() {
             <div className="flex flex-wrap gap-1.5 text-[11px]">
               <button
                 type="button"
-                onClick={() => handleDemoFill("vincent@freshmeadow.com", "password123")}
+                onClick={() => handleDemoFill("vincent@owner.com", "123")}
                 className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 font-medium transition-colors"
               >
-                Admin (Vincent)
+                Owner (vincent@owner.com)
               </button>
               <button
                 type="button"
-                onClick={() => handleDemoFill("amelia@freshmeadow.com", "password123")}
+                onClick={() => handleDemoFill("admin@mail.com", "123")}
+                className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-medium transition-colors"
+              >
+                Admin (admin@mail.com)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleDemoFill("dino@mail.com", "123")}
                 className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-medium transition-colors"
               >
-                Staff (Amelia)
+                Staff (dino@mail.com)
               </button>
               <button
                 type="button"
-                onClick={() => handleDemoFill("hendra.kusuma@gmail.com", "password123")}
+                onClick={() => handleDemoFill("dina@mail.com", "123")}
                 className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 font-medium transition-colors"
                 title="Coba login akun pelanggan untuk menguji validasi role CMS"
               >
-                Customer (Tes Validasi)
+                Customer (dina@mail.com)
               </button>
             </div>
 
