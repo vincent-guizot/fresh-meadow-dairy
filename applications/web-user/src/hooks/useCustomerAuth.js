@@ -16,6 +16,7 @@ export function useCustomerAuth() {
     authMode,
     isOrderHistoryModalOpen,
     orders,
+    addresses = [],
     openAuthModal,
     closeAuthModal,
     setAuthMode,
@@ -25,6 +26,10 @@ export function useCustomerAuth() {
     logout,
     addOrder,
     updateUserProfile,
+    addAddress,
+    updateAddress,
+    deleteAddress,
+    setDefaultAddress,
   } = useAuthStore();
 
   const handleLogin = useCallback(
@@ -63,6 +68,12 @@ export function useCustomerAuth() {
     authMode,
     isOrderHistoryModalOpen,
     orders,
+    addresses,
+    defaultAddress: addresses.find((a) => a.isDefault) || addresses[0] || null,
+    addAddress,
+    updateAddress,
+    deleteAddress,
+    setDefaultAddress,
     login: handleLogin,
     register: handleRegister,
     logout,
