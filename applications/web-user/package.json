@@ -1,12 +1,13 @@
 {
   "name": "fresh-meadow-dairy-web-user",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3130",
     "build": "next build",
     "start": "next start -p 3130",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui-components/react": "^1.0.0-alpha.0",
@@ -24,6 +25,7 @@
   "devDependencies": {
     "autoprefixer": "^10.4.20",
     "postcss": "^8.5.3",
-    "tailwindcss": "^3.4.17"
+    "tailwindcss": "^3.4.17",
+    "vitest": "^2.1.9"
   }
 }

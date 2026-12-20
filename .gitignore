@@ -1,22 +1,25 @@
 # Dependencies
 node_modules/
 */node_modules/
-apps/*/node_modules/
+applications/*/node_modules/
 
 # Production builds
 build/
 dist/
 .next/
-apps/*/build/
-apps/*/dist/
-apps/*/.next/
+applications/*/build/
+applications/*/dist/
+applications/*/.next/
 
-# Environment variables
+# Environment variables (keep .env.example tracked)
 .env
-.env.local
-*.env
+.env.*
 **/.env
 **/.env.*
+!.env.example
+!.env.*.example
+!**/.env.example
+!**/.env.*.example
 
 # Logs and runtime
 npm-debug.log*
@@ -26,7 +29,7 @@ yarn-error.log*
 
 # Test coverage
 coverage/
-apps/*/coverage/
+applications/*/coverage/
 
 # OS generated files
 .DS_Store

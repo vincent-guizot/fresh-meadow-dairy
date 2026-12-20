@@ -1,0 +1,27 @@
+{
+  "name": "fresh-meadow-dairy",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Fresh Meadow Dairy Monorepo — API (Express + Sequelize), Operations CMS (React + Vite), and Customer Storefront (Next.js 14)",
+  "scripts": {
+    "install:all": "yarn --cwd applications/api install && yarn --cwd applications/cms install && yarn --cwd applications/web-user install",
+    "dev:api": "yarn --cwd applications/api dev",
+    "dev:cms": "yarn --cwd applications/cms dev",
+    "dev:web-user": "yarn --cwd applications/web-user dev",
+    "build": "yarn build:api && yarn build:cms && yarn build:web-user",
+    "build:api": "yarn --cwd applications/api build",
+    "build:cms": "yarn --cwd applications/cms build",
+    "build:web-user": "yarn --cwd applications/web-user build",
+    "lint": "yarn --cwd applications/api lint && yarn --cwd applications/web-user lint",
+    "test": "yarn test:api && yarn test:cms && yarn test:web-user",
+    "test:api": "yarn --cwd applications/api test",
+    "test:cms": "yarn --cwd applications/cms test",
+    "test:web-user": "yarn --cwd applications/web-user test",
+    "db:create": "yarn --cwd applications/api db:create",
+    "db:migrate": "yarn --cwd applications/api db:migrate",
+    "db:migrate:undo": "yarn --cwd applications/api db:migrate:undo",
+    "db:seed": "yarn --cwd applications/api db:seed",
+    "db:seed:undo": "yarn --cwd applications/api db:seed:undo",
+    "db:reset": "yarn --cwd applications/api db:reset"
+  }
+}
