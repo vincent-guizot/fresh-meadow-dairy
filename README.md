@@ -5,7 +5,6 @@
 # 🥛 Fresh Meadow Dairy Platform
 
 **Version:** 1.2.0  
-**Contract Standard:** Contract Kit (`Lighthouse 1.4.0`)  
 
 **Fresh Meadow Dairy** adalah platform manajemen peternakan susu terintegrasi dari hulu ke hilir (*farm-to-table*) sekaligus etalase toko digital langsung ke konsumen (*direct-to-consumer*). Platform ini menyatukan server backend RESTful API berantai dingin (*cold-chain*), sistem operasional internal (Operations CMS), dan aplikasi toko daring (*e-commerce storefront*) bagi pelanggan.
 

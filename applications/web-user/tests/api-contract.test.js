@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { ApiError, unwrapItem, unwrapList, unwrapPage } from '../src/services/api';
 import { COLD_CHAIN_TEMP_RANGE, DEFAULT_DEMO_CUSTOMER } from '../src/constants';
 
-describe('Storefront Contract Kit API envelope helpers', () => {
+describe('Storefront API 6-key envelope helpers', () => {
   it('unwraps 6-key item, list, and paginated envelopes cleanly', () => {
     const itemEnvelope = {
       success: true,

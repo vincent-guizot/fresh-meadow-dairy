@@ -1,6 +1,6 @@
 # 🥛 Fresh Meadow Dairy — API (`applications/api`)
 
-Core backend REST API for Fresh Meadow Dairy aligned with **Contract Kit (`Lighthouse 1.4.0`)**. Built with Express 4, Sequelize 6 (`sequelize-cli`), PostgreSQL 17 / Neon, UUID + `snake_case` schema, 6-key response envelope, JWT access/refresh tokens, Swagger OpenAPI (`/api/docs`), and Cloudinary with local `/uploads` fallback.
+Core backend REST API for Fresh Meadow Dairy. Built with Express 4, Sequelize 6 (`sequelize-cli`), PostgreSQL 17 / Neon, UUID + `snake_case` schema, standardized 6-key response envelope, JWT access/refresh tokens, Swagger OpenAPI (`/api/docs`, `/api/docs.json`), and Cloudinary with local `/uploads` fallback.
 
 ## Features
 - **6-Key Response Contract:** `{ success, message, data, meta, error, requestId }` + `X-Request-Id` header and `meta.pagination` (`hasNextPage`, `hasPrevPage`).

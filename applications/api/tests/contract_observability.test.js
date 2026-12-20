@@ -4,7 +4,7 @@ const request = require('supertest');
 const app = require('../app');
 const { DEFAULT_SEED_PASSWORD, DEFAULT_SEED_USERS } = require('../constants');
 
-describe('Contract Kit Observability, 5 Default Users, Refresh Lifecycle & RBAC', () => {
+describe('API Observability, 5 Default Users, Refresh Lifecycle & RBAC', () => {
   test('GET /health, /version, /public should return 6-key envelope and echo X-Request-Id', async () => {
     for (const path of ['/health', '/version', '/public']) {
       const res = await request(app).get(path).set('X-Request-Id', 'req-fmd-001');

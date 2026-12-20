@@ -1,7 +1,7 @@
 {
   "name": "fresh-meadow-dairy-api",
   "version": "1.2.0",
-  "description": "Fresh Meadow Dairy RESTful API Server (Contract Kit 1.4.0)",
+  "description": "Fresh Meadow Dairy RESTful API Server",
   "main": "bin/www",
   "scripts": {
     "dev": "nodemon bin/www",

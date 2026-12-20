@@ -72,7 +72,7 @@ const openApiSpec = {
     title: APP_META.NAME,
     version: APP_META.VERSION,
     description:
-      'Fresh Meadow Dairy REST API (Contract Kit 1.4.0) — Complete request/response contracts for Operations CMS and Customer Storefront using the 6-key response envelope (`success`, `message`, `data`, `meta`, `error`, `requestId`), UUID + `snake_case` PostgreSQL 17 schema, JWT access/refresh tokens, and admin observability.',
+      'Fresh Meadow Dairy REST API — Complete request/response contracts for Operations CMS and Customer Storefront using the standardized 6-key response envelope (`success`, `message`, `data`, `meta`, `error`, `requestId`), UUID + `snake_case` PostgreSQL 17 schema, JWT access/refresh tokens, and admin observability.',
   },
   servers: [
     { url: 'http://localhost:3120', description: 'Local Development Server' },

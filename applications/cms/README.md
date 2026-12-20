@@ -1,6 +1,6 @@
 # 🧀 Fresh Meadow Dairy — Operations CMS (`applications/cms`)
 
-Operations & cold-chain administration portal for Fresh Meadow Dairy (`admin` & `staff` roles), aligned with **Contract Kit (`Lighthouse 1.4.0`)**.
+Operations & cold-chain administration portal for Fresh Meadow Dairy (`admin` & `staff` roles).
 
 ## Tech Stack
 - **Core:** React 18, Vite 6, Tailwind CSS v4, Redux Toolkit + AppContext, React Router (`src/routes/index.jsx`)
