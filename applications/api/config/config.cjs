@@ -19,8 +19,8 @@ if (isTest) {
 }
 
 function parseConnectionConfig(defaultDbName, urlEnvValue) {
-  let host = process.env.DB_HOST || '127.0.0.1';
-  let port = parseInt(process.env.DB_PORT || '5432', 10);
+  let host = process.env.DB_HOST || 'localhost';
+  let port = parseInt(process.env.DB_PORT || '1000', 10);
   let username = process.env.DB_USER || 'postgres';
   let password = process.env.DB_PASSWORD !== undefined ? process.env.DB_PASSWORD : 'admin';
   let database = defaultDbName;

@@ -15,9 +15,10 @@
 
 | Aplikasi / Direktori | Localhost URL | Port | Deskripsi & Tech Stack |
 | :--- | :--- | :---: | :--- |
-| **`applications/api`** | `http://localhost:3120` | `3120` | **Core RESTful API & Cold-Chain Engine**<br>Express.js 4, Sequelize 6 (`sequelize-cli`), PostgreSQL 17 / Neon, UUID + `snake_case` schema, 6-Key Contract, JWT + Refresh, Swagger (`/api/docs`), Cloudinary + Local Fallback |
+| **`applications/api`** | `http://localhost:3120` | `3120` | **Core RESTful API & Cold-Chain Engine**<br>Express.js 4, Sequelize 6 (`sequelize-cli`), PostgreSQL 17 / Neon, UUID + `snake_case` schema, 6-Key Contract, JWT + Refresh, Swagger (`/api/docs`, `/api/docs.json`), Cloudinary + Local Fallback |
 | **`applications/cms`** | `http://localhost:3125` | `3125` | **Dairy Operations & Admin Portal**<br>React 18, Vite 6, Tailwind CSS v4, Redux Toolkit + Context, React Router (`src/routes/`), Vitest |
 | **`applications/web-user`** | `http://localhost:3130` | `3130` | **Customer E-Commerce Storefront**<br>Next.js 14 (App Router), Base UI, MUI Base, Zustand v5, Framer Motion, Tailwind CSS v3, Vitest |
+| **PostgreSQL 17 Lokal** | `localhost:1000` | `1000` | Database lokal (Docker mapping `1000:5432`, antar-container `db:5432`) atau **Neon PostgreSQL 17** |
 
 ---
 
@@ -94,7 +95,7 @@ cp applications/api/.env.example applications/api/.env
 cp applications/cms/.env.example applications/cms/.env
 cp applications/web-user/.env.example applications/web-user/.env
 ```
-> Mendukung **Neon PostgreSQL 17** (`DATABASE_URL` & `DIRECT_URL` dengan SSL otomatis dan auto-skip `CREATE DATABASE`) maupun PostgreSQL 17 lokal.
+> Default lokal menggunakan PostgreSQL 17 di **`localhost:1000`** (`postgresql://postgres:admin@localhost:1000/cms_fmd`). Mendukung penuh **Neon PostgreSQL 17** (`DATABASE_URL` & `DIRECT_URL` dengan SSL otomatis dan auto-skip `CREATE DATABASE`).
 
 ### 2. Instalasi & Setup Database (dari Root)
 ```bash
@@ -108,7 +109,7 @@ yarn db:reset
 
 ### 3. Menjalankan Layanan
 ```bash
-yarn dev:api        # http://localhost:3120 (Swagger: http://localhost:3120/api/docs)
+yarn dev:api        # http://localhost:3120 (Swagger: http://localhost:3120/api/docs & /api/docs.json)
 yarn dev:cms        # http://localhost:3125
 yarn dev:web-user   # http://localhost:3130
 ```
