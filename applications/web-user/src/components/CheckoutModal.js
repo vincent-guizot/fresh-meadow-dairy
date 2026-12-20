@@ -17,9 +17,14 @@ export default function CheckoutModal() {
     subtotal,
     coldPackingFee,
     deliveryFee,
+    isColdPackingSelected,
   } = useCart();
 
-  const { user, addOrder } = useCustomerAuth();
+  const { user, addOrder, addresses = [], defaultAddress, addAddress } = useCustomerAuth();
+
+  const [selectedAddressId, setSelectedAddressId] = useState('custom');
+  const [saveToAddresses, setSaveToAddresses] = useState(false);
+  const [newAddressLabel, setNewAddressLabel] = useState('Rumah Baru');
 
   const [form, setForm] = useState({
     name: '',
@@ -32,16 +37,43 @@ export default function CheckoutModal() {
   const [loading, setLoading] = useState(false);
   const [completedOrder, setCompletedOrder] = useState(null);
 
+  // Sync initial address from saved addresses or user profile
   useEffect(() => {
-    if (user) {
+    if (defaultAddress && selectedAddressId === 'custom') {
+      setSelectedAddressId(defaultAddress.id);
+      setForm((prev) => ({
+        ...prev,
+        name: defaultAddress.recipientName || user?.name || user?.username || prev.name,
+        phone: defaultAddress.recipientPhone || user?.phone || user?.phoneNumber || prev.phone,
+        address: `${defaultAddress.street}${defaultAddress.city ? `, ${defaultAddress.city}` : ''}${defaultAddress.postalCode ? ` ${defaultAddress.postalCode}` : ''}`,
+        notes: defaultAddress.notes || prev.notes,
+      }));
+    } else if (user && selectedAddressId === 'custom') {
       setForm((prev) => ({
         ...prev,
         name: user.name || user.username || prev.name,
-        phone: user.phone || prev.phone,
+        phone: user.phone || user.phoneNumber || prev.phone,
         address: user.address || prev.address,
       }));
     }
-  }, [user]);
+  }, [user, defaultAddress]);
+
+  const handleSelectAddress = (id) => {
+    setSelectedAddressId(id);
+    if (id === 'custom') {
+      return;
+    }
+    const found = addresses.find((a) => a.id === id);
+    if (found) {
+      setForm((prev) => ({
+        ...prev,
+        name: found.recipientName || prev.name,
+        phone: found.recipientPhone || prev.phone,
+        address: `${found.street}${found.city ? `, ${found.city}` : ''}${found.postalCode ? ` ${found.postalCode}` : ''}`,
+        notes: found.notes || prev.notes,
+      }));
+    }
+  };
 
   const formatIDR = (val) =>
     new Intl.NumberFormat('id-ID', {
@@ -58,17 +90,53 @@ export default function CheckoutModal() {
     }
 
     setLoading(true);
+
+    // Save to user address book if opted-in
+    if (saveToAddresses && form.address && addAddress) {
+      addAddress({
+        label: newAddressLabel || 'Alamat Tersimpan',
+        recipientName: form.name,
+        recipientPhone: form.phone,
+        street: form.address,
+        city: 'Bandung',
+        postalCode: '40115',
+        notes: form.notes,
+        isDefault: false,
+      });
+    }
+
+    const numericSubtotal = Number(subtotal) || 0;
+    const numericColdPacking = Number(coldPackingFee) || 0;
+    const numericDelivery = Number(deliveryFee) || 0;
+    const numericTotal = Number(grandTotal) || (numericSubtotal + numericColdPacking + numericDelivery);
+
     const orderPayload = {
+      customerName: form.name,
+      customerEmail: user?.email || '',
+      customerPhone: form.phone,
+      shippingAddress: form.address,
+      deliverySlot,
+      isColdPacking: !!isColdPackingSelected,
+      notes: form.notes,
+      paymentMethod: (form.paymentMethod || 'QRIS').toUpperCase(),
+      subtotal: numericSubtotal,
+      shippingFee: numericDelivery + numericColdPacking,
+      total: numericTotal,
+      totalPrice: numericTotal,
+      UserId: user?.id || null,
       customer: {
         ...form,
         email: user?.email || '',
         userId: user?.id,
       },
-      items: items.map((i) => ({ id: i.id, name: i.name, quantity: i.quantity, price: i.price })),
-      subtotal: getSubtotal(),
-      coldPackingFee: getColdPackingFee(),
-      deliveryFee: getDeliveryFee(),
-      totalPrice: grandTotal,
+      items: items.map((i) => ({
+        id: i.id,
+        ProductId: i.id,
+        name: i.name,
+        quantity: i.quantity,
+        price: i.price,
+        image: i.image,
+      })),
       deliverySlot,
       status: 'SCHEDULED_FOR_HARVEST',
       createdAt: new Date().toISOString(),
@@ -169,10 +237,38 @@ export default function CheckoutModal() {
                 /* Checkout Form */
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div className="space-y-3">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-fmd-navy-700 flex items-center gap-1.5">
-                      <MapPin className="w-4 h-4 text-fmd-blue-500" />
-                      <span>Data Penerima & Alamat Pengiriman</span>
-                    </h4>
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-fmd-navy-700 flex items-center gap-1.5">
+                        <MapPin className="w-4 h-4 text-fmd-blue-500" />
+                        <span>Data Penerima & Alamat Pengiriman</span>
+                      </h4>
+                      {addresses && addresses.length > 0 && (
+                        <span className="text-[11px] text-fmd-green-600 font-semibold bg-fmd-green-50 px-2 py-0.5 rounded-full border border-fmd-green-200">
+                          {addresses.length} Alamat Tersimpan
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Saved Addresses Dropdown Picker */}
+                    {addresses && addresses.length > 0 && (
+                      <div className="p-3 bg-fmd-cream-50 rounded-2xl border border-fmd-cream-300 space-y-1.5">
+                        <label className="block text-xs font-bold text-fmd-navy-700">
+                          Pilih Alamat Pengiriman Tersimpan:
+                        </label>
+                        <select
+                          value={selectedAddressId}
+                          onChange={(e) => handleSelectAddress(e.target.value)}
+                          className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-fmd-cream-300 rounded-xl text-fmd-navy-700 font-medium focus:outline-none focus:ring-2 focus:ring-fmd-blue-500/30 focus:border-fmd-blue-500"
+                        >
+                          {addresses.map((addr) => (
+                            <option key={addr.id} value={addr.id}>
+                              📍 {addr.label} {addr.isDefault ? '(Utama)' : ''} - {addr.recipientName} ({addr.street})
+                            </option>
+                          ))}
+                          <option value="custom">✏️ Masukkan Alamat Baru / Lainnya</option>
+                        </select>
+                      </div>
+                    )}
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
@@ -230,6 +326,21 @@ export default function CheckoutModal() {
                         className="w-full px-3.5 py-2 text-xs bg-fmd-cream-50 border border-fmd-cream-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-fmd-blue-500/30 focus:border-fmd-blue-500"
                       />
                     </div>
+
+                    {selectedAddressId === 'custom' && (
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <input
+                          type="checkbox"
+                          id="saveAddressCheckbox"
+                          checked={saveToAddresses}
+                          onChange={(e) => setSaveToAddresses(e.target.checked)}
+                          className="w-4 h-4 text-fmd-blue-500 rounded border-fmd-cream-300 focus:ring-fmd-blue-500 cursor-pointer"
+                        />
+                        <label htmlFor="saveAddressCheckbox" className="text-xs text-fmd-navy-700 font-medium cursor-pointer">
+                          Simpan alamat ini ke buku alamat akun saya
+                        </label>
+                      </div>
+                    )}
                   </div>
 
                   {/* Payment Method Selector */}

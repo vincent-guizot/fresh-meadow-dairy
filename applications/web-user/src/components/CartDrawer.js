@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -279,14 +280,25 @@ export default function CartDrawer() {
                     </div>
                   </div>
 
-                  {/* Checkout Button */}
-                  <button
-                    onClick={proceedToCheckout}
-                    className="w-full py-3.5 rounded-2xl bg-fmd-blue-500 hover:bg-fmd-blue-600 text-white font-bold text-xs sm:text-sm shadow-md shadow-fmd-blue-500/20 flex items-center justify-center gap-2 transition-colors"
-                  >
-                    <span>{isAuthenticated ? 'Lanjut ke Pengiriman & Checkout' : 'Masuk untuk Checkout'}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+                  {/* Checkout & Dedicated Page Buttons */}
+                  <div className="space-y-2">
+                    <button
+                      onClick={proceedToCheckout}
+                      className="w-full py-3.5 rounded-2xl bg-fmd-blue-500 hover:bg-fmd-blue-600 text-white font-bold text-xs sm:text-sm shadow-md shadow-fmd-blue-500/20 flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <span>{isAuthenticated ? 'Lanjut ke Pengiriman & Checkout' : 'Masuk untuk Checkout'}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </button>
+
+                    <Link
+                      href="/cart"
+                      onClick={closeCart}
+                      className="w-full py-2.5 rounded-2xl bg-fmd-cream-50 hover:bg-fmd-cream-200 text-fmd-navy-700 font-bold text-xs border border-fmd-cream-300 flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5 text-fmd-blue-500" />
+                      <span>Buka Halaman Keranjang Lengkap</span>
+                    </Link>
+                  </div>
                 </div>
               )}
             </motion.div>

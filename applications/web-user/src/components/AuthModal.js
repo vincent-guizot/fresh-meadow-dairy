@@ -213,7 +213,7 @@ export default function AuthModal() {
                         <input
                           type="password"
                           required
-                          placeholder="Minimal 6 karakter"
+                          placeholder="Masukkan kata sandi"
                           value={form.password}
                           onChange={(e) => setForm({ ...form, password: e.target.value })}
                           className="w-full pl-10 pr-4 py-2.5 text-xs sm:text-sm bg-fmd-cream-50 border border-fmd-cream-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-fmd-blue-500/30 focus:border-fmd-blue-500"
@@ -229,6 +229,18 @@ export default function AuthModal() {
                       <span>{loading ? 'Memproses...' : authMode === 'login' ? 'Masuk Sekarang' : 'Daftar Akun'}</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
+                    {authMode === 'login' && (
+                      <div className="pt-1 flex items-center justify-between text-[11px] text-gray-500">
+                        <span>Akun Demo Pelanggan:</span>
+                        <button
+                          type="button"
+                          onClick={() => setForm({ ...form, email: 'dina@mail.com', password: '123' })}
+                          className="px-2.5 py-1 rounded-lg bg-fmd-cream-200 hover:bg-fmd-cream-300 text-fmd-navy-700 font-semibold transition-colors"
+                        >
+                          dina@mail.com (pwd: 123)
+                        </button>
+                      </div>
+                    )}
                   </form>
                 </div>
 

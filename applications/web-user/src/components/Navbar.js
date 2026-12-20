@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ShoppingBag,
@@ -91,7 +92,7 @@ export default function Navbar() {
         <div className="flex items-center justify-between h-20 gap-4">
           {/* Brand Logo */}
           <div className="flex items-center gap-3">
-            <a href="#" className="flex items-center gap-3 group">
+            <Link href="/" className="flex items-center gap-3 group">
               <div className="w-11 h-11 rounded-2xl bg-white border border-fmd-cream-300 flex items-center justify-center shadow-xs group-hover:scale-105 transition-transform overflow-hidden relative p-1.5">
                 <Image
                   src="/assets/logo.png"
@@ -109,7 +110,7 @@ export default function Navbar() {
                   Artisan Dairy Farm
                 </span>
               </div>
-            </a>
+            </Link>
           </div>
 
           {/* Search Bar (Desktop) */}
@@ -143,12 +144,10 @@ export default function Navbar() {
               <span>3.2°C Chill Verified</span>
             </div>
 
-            {/* Cart Trigger Button */}
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={openCart}
-              className="relative flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-fmd-blue-500 hover:bg-fmd-blue-600 text-white font-semibold text-xs sm:text-sm shadow-md shadow-fmd-blue-500/20 transition-colors"
+            {/* Cart Trigger Button linking to /cart page */}
+            <Link
+              href="/cart"
+              className="relative flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-fmd-blue-500 hover:bg-fmd-blue-600 text-white font-semibold text-xs sm:text-sm shadow-md shadow-fmd-blue-500/20 transition-all active:scale-95"
             >
               <div className="relative">
                 <ShoppingBag className="w-4 h-4" />
@@ -166,7 +165,7 @@ export default function Navbar() {
                 </AnimatePresence>
               </div>
               <span className="hidden sm:inline">Keranjang</span>
-            </motion.button>
+            </Link>
 
             {/* Customer Account Button & Dropdown */}
             {isClient && isAuthenticated ? (
@@ -190,16 +189,23 @@ export default function Navbar() {
                       <p className="text-[11px] text-gray-500 truncate">{user?.email}</p>
                     </div>
 
-                    <button
-                      onClick={() => {
-                        setUserDropdownOpen(false);
-                        openOrderHistoryModal();
-                      }}
+                    <Link
+                      href="/profile"
+                      onClick={() => setUserDropdownOpen(false)}
+                      className="w-full px-4 py-2 text-left text-xs text-fmd-navy-700 hover:bg-fmd-cream-100 flex items-center gap-2 transition-colors font-medium"
+                    >
+                      <User className="w-4 h-4 text-fmd-blue-500" />
+                      <span>Profil & Buku Alamat</span>
+                    </Link>
+
+                    <Link
+                      href="/profile?tab=orders"
+                      onClick={() => setUserDropdownOpen(false)}
                       className="w-full px-4 py-2 text-left text-xs text-fmd-navy-700 hover:bg-fmd-cream-100 flex items-center gap-2 transition-colors font-medium"
                     >
                       <Package className="w-4 h-4 text-fmd-blue-500" />
-                      <span>Riwayat Pesanan Saya</span>
-                    </button>
+                      <span>Riwayat Transaksi</span>
+                    </Link>
 
                     <button
                       onClick={() => {
