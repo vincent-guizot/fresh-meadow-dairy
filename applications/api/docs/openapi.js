@@ -11,7 +11,7 @@ const envelopeOf = (dataSchema, exampleMessage = 'Request processed successfully
     data: dataSchema,
     meta: { type: 'object', nullable: true, example: null },
     error: { type: 'object', nullable: true, example: null },
-    requestId: { type: 'string', format: 'uuid', example: '9c3f1f6a-8c2d-4c87-a088-58cb85a31099' },
+    requestId: { type: 'string', nullable: true, example: '9c3f1f6a-8c2d-4c87-a088-58cb85a31099' },
   },
 });
 
@@ -29,7 +29,7 @@ const paginatedEnvelopeOf = (itemSchema, exampleMessage = 'Records retrieved suc
       },
     },
     error: { type: 'object', nullable: true, example: null },
-    requestId: { type: 'string', format: 'uuid', example: '9c3f1f6a-8c2d-4c87-a088-58cb85a31099' },
+    requestId: { type: 'string', nullable: true, example: '9c3f1f6a-8c2d-4c87-a088-58cb85a31099' },
   },
 });
 
@@ -60,6 +60,16 @@ const orderIdPathParam = {
   description: 'Order UUID or Order Number (e.g., FMD-240101)',
   schema: { type: 'string', example: 'FMD-240101' },
 };
+
+const activityPageQueryParams = [
+  { name: 'page', in: 'query', required: false, schema: { type: 'integer', minimum: 1, default: 1 } },
+  { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 } },
+];
+
+const productPageQueryParams = [
+  { name: 'page', in: 'query', required: false, schema: { type: 'integer', minimum: 1, default: 1 } },
+  { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 200, default: 50 } },
+];
 
 const pageQueryParams = [
   { name: 'page', in: 'query', required: false, schema: { type: 'integer', minimum: 1, default: 1 } },
@@ -150,7 +160,19 @@ const openApiSpec = {
             ],
             example: 'VALIDATION_ERROR',
           },
-          details: { nullable: true, description: 'Optional field-level validation details' },
+          details: {
+            type: 'array',
+            nullable: true,
+            items: {
+              type: 'object',
+              properties: {
+                field: { type: 'string' },
+                message: { type: 'string' },
+              },
+              additionalProperties: true,
+            },
+            description: 'Optional field-level validation details',
+          },
         },
       },
       ErrorEnvelope: {
@@ -162,7 +184,7 @@ const openApiSpec = {
           data: { nullable: true, example: null },
           meta: { nullable: true, example: null },
           error: { $ref: '#/components/schemas/ErrorBody' },
-          requestId: { type: 'string', format: 'uuid', example: '9c3f1f6a-8c2d-4c87-a088-58cb85a31099' },
+          requestId: { type: 'string', nullable: true, example: '9c3f1f6a-8c2d-4c87-a088-58cb85a31099' },
         },
       },
       NullDataEnvelope: envelopeOf({ nullable: true, example: null }, 'Resource deleted successfully'),
@@ -196,6 +218,7 @@ const openApiSpec = {
           {
             type: 'object',
             properties: {
+              status: { type: 'string', enum: ['Active', 'Inactive'], example: 'Active' },
               customer: { type: 'string', example: 'Dina Meadow Customer' },
               phone: { type: 'string', example: '+62 813-1122-3344' },
               totalOrders: { type: 'integer', example: 4 },
@@ -227,14 +250,31 @@ const openApiSpec = {
       },
       RegisterUserRequest: {
         type: 'object',
-        required: ['username', 'email', 'password'],
+        required: ['email', 'password'],
         properties: {
-          username: { type: 'string', example: 'new_member' },
+          username: { type: 'string', example: 'new_member', description: 'Optional; auto-derived from email or name if omitted' },
           name: { type: 'string', example: 'New Member' },
           email: { type: 'string', format: 'email', example: 'newmember@mail.com' },
           password: { type: 'string', example: '123' },
           role: { type: 'string', enum: ['admin', 'staff', 'customer'], default: 'customer' },
           phoneNumber: { type: 'string', example: '+62 812-0000-1111' },
+          phone: { type: 'string', example: '+62 812-0000-1111', description: 'Alias for phoneNumber' },
+          address: { type: 'string', example: 'Jl. Dago No. 10, Bandung' },
+          avatar: { type: 'string', example: '/assets/user-amelia.png' },
+          status: { type: 'string', enum: ['active', 'inactive'], default: 'active' },
+        },
+      },
+      CreateUserRequest: {
+        type: 'object',
+        required: ['email'],
+        properties: {
+          username: { type: 'string', example: 'new_staff', description: 'Optional; auto-derived from email or name if omitted' },
+          name: { type: 'string', example: 'New Staff Member' },
+          email: { type: 'string', format: 'email', example: 'newstaff@mail.com' },
+          password: { type: 'string', example: '123', default: '123', description: 'Defaults to 123 if omitted on POST /users' },
+          role: { type: 'string', enum: ['admin', 'staff', 'customer'], default: 'customer' },
+          phoneNumber: { type: 'string', example: '+62 812-0000-1111' },
+          phone: { type: 'string', example: '+62 812-0000-1111', description: 'Alias for phoneNumber' },
           address: { type: 'string', example: 'Jl. Dago No. 10, Bandung' },
           avatar: { type: 'string', example: '/assets/user-amelia.png' },
           status: { type: 'string', enum: ['active', 'inactive'], default: 'active' },
@@ -243,10 +283,12 @@ const openApiSpec = {
       UpdateUserRequest: {
         type: 'object',
         properties: {
+          username: { type: 'string', example: 'updated_user' },
           name: { type: 'string', example: 'Updated Name' },
           email: { type: 'string', format: 'email', example: 'updated@mail.com' },
           role: { type: 'string', enum: ['admin', 'staff', 'customer'] },
           phoneNumber: { type: 'string', example: '+62 812-9999-8888' },
+          phone: { type: 'string', example: '+62 812-9999-8888', description: 'Alias for phoneNumber' },
           address: { type: 'string', example: 'Jl. Setiabudi No. 50, Bandung' },
           avatar: { type: 'string', example: '/assets/user-vincent.png' },
           status: { type: 'string', enum: ['active', 'inactive'] },
@@ -270,10 +312,20 @@ const openApiSpec = {
           icon: { type: 'string', nullable: true, example: 'Milk' },
           image: { type: 'string', nullable: true, example: '/assets/cat-milk.png' },
           status: { type: 'string', enum: ['active', 'inactive'], example: 'active' },
-          productsCount: { type: 'integer', example: 3 },
           createdAt: { type: 'string', format: 'date-time' },
           updatedAt: { type: 'string', format: 'date-time' },
         },
+      },
+      CategoryListItem: {
+        allOf: [
+          { $ref: '#/components/schemas/Category' },
+          {
+            type: 'object',
+            properties: {
+              productsCount: { type: 'integer', example: 3 },
+            },
+          },
+        ],
       },
       CategoryRequest: {
         type: 'object',
@@ -285,6 +337,17 @@ const openApiSpec = {
           icon: { type: 'string', example: 'Shield' },
           image: { type: 'string', example: '/assets/cat-cheese.png' },
           status: { type: 'string', enum: ['active', 'inactive'], default: 'active' },
+        },
+      },
+      UpdateCategoryRequest: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', example: 'Artisan Cheese' },
+          slug: { type: 'string', example: 'artisan-cheese' },
+          description: { type: 'string', example: 'Aged cave cheeses crafted from highland milk.' },
+          icon: { type: 'string', example: 'Shield' },
+          image: { type: 'string', example: '/assets/cat-cheese.png' },
+          status: { type: 'string', enum: ['active', 'inactive'] },
         },
       },
       Product: {
@@ -328,7 +391,61 @@ const openApiSpec = {
       },
       ProductRequest: {
         type: 'object',
-        required: ['name', 'info', 'category', 'price', 'stock', 'image'],
+        required: ['name', 'info', 'price'],
+        properties: {
+          name: { type: 'string', example: 'Highland Jersey Whole Milk 1L' },
+          info: { type: 'string', example: 'Pasteurized grass-fed whole milk with natural cream top.' },
+          description: { type: 'string', description: 'Optional alias for info' },
+          category: { type: 'string', example: 'Milk', default: 'Milk' },
+          categoryId: { type: 'string', format: 'uuid', nullable: true },
+          CategoryId: { type: 'string', format: 'uuid', nullable: true, description: 'Optional alias for categoryId' },
+          price: { type: 'integer', minimum: 0, example: 34000 },
+          regularPrice: { type: 'integer', minimum: 0, description: 'Optional alias for price' },
+          stock: { type: 'integer', minimum: 0, default: 0, example: 50 },
+          image: { type: 'string', example: '/assets/prod-milk.png' },
+          coverImage: { type: 'string', description: 'Optional alias for image' },
+          volume: { type: 'string', example: '1000 ml' },
+          expiredDate: { type: 'string', example: '2027-01-15' },
+          storageTemp: { type: 'string', example: '2°C - 4°C' },
+        },
+      },
+      ProductMultipartRequest: {
+        type: 'object',
+        required: ['name', 'info', 'price'],
+        properties: {
+          name: { type: 'string', example: 'Highland Jersey Whole Milk 1L' },
+          info: { type: 'string', example: 'Pasteurized grass-fed whole milk with natural cream top.' },
+          category: { type: 'string', example: 'Milk', default: 'Milk' },
+          categoryId: { type: 'string', format: 'uuid', nullable: true },
+          price: { type: 'integer', minimum: 0, example: 34000 },
+          stock: { type: 'integer', minimum: 0, default: 0, example: 50 },
+          image: { type: 'string', format: 'binary', description: 'Image file upload (JPEG, PNG, WEBP, GIF, max 5MB)' },
+          volume: { type: 'string', example: '1000 ml' },
+          expiredDate: { type: 'string', example: '2027-01-15' },
+          storageTemp: { type: 'string', example: '2°C - 4°C' },
+        },
+      },
+      UpdateProductRequest: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', example: 'Highland Jersey Whole Milk 1L' },
+          info: { type: 'string', example: 'Pasteurized grass-fed whole milk with natural cream top.' },
+          description: { type: 'string', description: 'Optional alias for info' },
+          category: { type: 'string', example: 'Milk' },
+          categoryId: { type: 'string', format: 'uuid', nullable: true },
+          CategoryId: { type: 'string', format: 'uuid', nullable: true, description: 'Optional alias for categoryId' },
+          price: { type: 'integer', minimum: 0, example: 34000 },
+          regularPrice: { type: 'integer', minimum: 0, description: 'Optional alias for price' },
+          stock: { type: 'integer', minimum: 0, example: 50 },
+          image: { type: 'string', example: '/assets/prod-milk.png' },
+          coverImage: { type: 'string', description: 'Optional alias for image' },
+          volume: { type: 'string', example: '1000 ml' },
+          expiredDate: { type: 'string', example: '2027-01-15' },
+          storageTemp: { type: 'string', example: '2°C - 4°C' },
+        },
+      },
+      UpdateProductMultipartRequest: {
+        type: 'object',
         properties: {
           name: { type: 'string', example: 'Highland Jersey Whole Milk 1L' },
           info: { type: 'string', example: 'Pasteurized grass-fed whole milk with natural cream top.' },
@@ -336,7 +453,7 @@ const openApiSpec = {
           categoryId: { type: 'string', format: 'uuid', nullable: true },
           price: { type: 'integer', minimum: 0, example: 34000 },
           stock: { type: 'integer', minimum: 0, example: 50 },
-          image: { type: 'string', example: '/assets/prod-milk.png' },
+          image: { type: 'string', format: 'binary', description: 'Replacement image file upload (JPEG, PNG, WEBP, GIF, max 5MB)' },
           volume: { type: 'string', example: '1000 ml' },
           expiredDate: { type: 'string', example: '2027-01-15' },
           storageTemp: { type: 'string', example: '2°C - 4°C' },
@@ -352,7 +469,21 @@ const openApiSpec = {
           price: { type: 'integer', example: 34000 },
           quantity: { type: 'integer', example: 2 },
           total: { type: 'integer', example: 68000 },
-          image: { type: 'string', example: '/assets/prod-milk.png' },
+          image: { type: 'string', nullable: true, example: '/assets/prod-milk.png' },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
+      OrderUserSummary: {
+        type: 'object',
+        nullable: true,
+        properties: {
+          id: { type: 'string', format: 'uuid' },
+          username: { type: 'string', example: 'dina' },
+          email: { type: 'string', format: 'email', example: 'dina@mail.com' },
+          name: { type: 'string', example: 'Dina Meadow Customer' },
+          phoneNumber: { type: 'string', nullable: true, example: '+62 813-1122-3344' },
+          role: { type: 'string', enum: ['admin', 'staff', 'customer'], example: 'customer' },
         },
       },
       OrderTimelineEntry: {
@@ -363,6 +494,36 @@ const openApiSpec = {
           note: { type: 'string', example: 'Awaiting cold-chain dispatch confirmation' },
         },
       },
+      OverviewOrder: {
+        type: 'object',
+        description: 'Raw Order record returned inside OverviewStats.recentOrders',
+        properties: {
+          id: { type: 'string', format: 'uuid', example: '44444444-4444-4444-8444-444444444401' },
+          orderNumber: { type: 'string', example: 'FMD-240101' },
+          userId: { type: 'string', format: 'uuid', nullable: true },
+          customerName: { type: 'string', example: 'Dina Meadow Customer' },
+          customerEmail: { type: 'string', format: 'email', nullable: true, example: 'dina@mail.com' },
+          customerPhone: { type: 'string', nullable: true, example: '+62 813-1122-3344' },
+          shippingAddress: { type: 'string', example: 'Jl. Dago Asri No. 18, Bandung' },
+          deliverySlot: { type: 'string', enum: ['morning', 'afternoon'], example: 'morning' },
+          isColdPacking: { type: 'boolean', example: true },
+          notes: { type: 'string', nullable: true, example: 'Leave inside thermal cooler pouch' },
+          status: { type: 'string', enum: ORDER_STATUSES, example: 'Pending' },
+          paymentStatus: { type: 'string', enum: ['Paid', 'Pending', 'Refunded'], example: 'Paid' },
+          paymentMethod: { type: 'string', example: 'QRIS' },
+          subtotal: { type: 'integer', example: 113000 },
+          shippingFee: { type: 'integer', example: 15000 },
+          total: { type: 'integer', example: 128000 },
+          timeline: {
+            oneOf: [
+              { type: 'string', description: 'JSON-encoded timeline entries' },
+              { type: 'array', items: { $ref: '#/components/schemas/OrderTimelineEntry' } },
+            ],
+          },
+          createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
+        },
+      },
       Order: {
         type: 'object',
         properties: {
@@ -370,6 +531,7 @@ const openApiSpec = {
           orderId: { type: 'string', example: 'FMD-240101' },
           orderNumber: { type: 'string', example: 'FMD-240101' },
           userId: { type: 'string', format: 'uuid', nullable: true },
+          user: { $ref: '#/components/schemas/OrderUserSummary' },
           customer: { type: 'string', example: 'Dina Meadow Customer' },
           customerName: { type: 'string', example: 'Dina Meadow Customer' },
           customerEmail: { type: 'string', format: 'email', nullable: true, example: 'dina@mail.com' },
@@ -394,10 +556,26 @@ const openApiSpec = {
       },
       CreateOrderRequest: {
         type: 'object',
-        required: ['customerName', 'items'],
+        required: ['items'],
         properties: {
           userId: { type: 'string', format: 'uuid', nullable: true },
+          UserId: { type: 'string', format: 'uuid', nullable: true, description: 'Optional alias for userId' },
           customerName: { type: 'string', example: 'Dina Meadow Customer' },
+          customer: {
+            oneOf: [
+              { type: 'string', example: 'Dina Meadow Customer' },
+              {
+                type: 'object',
+                properties: {
+                  name: { type: 'string' },
+                  email: { type: 'string', format: 'email' },
+                  phone: { type: 'string' },
+                  address: { type: 'string' },
+                },
+              },
+            ],
+            description: 'Optional alias for customer contact details',
+          },
           customerEmail: { type: 'string', format: 'email', example: 'dina@mail.com' },
           customerPhone: { type: 'string', example: '+62 813-1122-3344' },
           shippingAddress: { type: 'string', example: 'Jl. Dago Asri No. 18, Bandung' },
@@ -408,13 +586,15 @@ const openApiSpec = {
           subtotal: { type: 'integer', example: 68000 },
           shippingFee: { type: 'integer', example: 15000 },
           total: { type: 'integer', example: 83000 },
+          totalPrice: { type: 'integer', description: 'Optional alias for total' },
           items: {
             type: 'array',
             items: {
               type: 'object',
-              required: ['name', 'price', 'quantity'],
+              required: ['quantity'],
               properties: {
                 productId: { type: 'string', format: 'uuid', example: '33333333-3333-4333-8333-333333333301' },
+                ProductId: { type: 'string', format: 'uuid', description: 'Optional alias for productId' },
                 name: { type: 'string', example: 'Highland Jersey Whole Milk' },
                 price: { type: 'integer', example: 34000 },
                 quantity: { type: 'integer', minimum: 1, example: 2 },
@@ -449,6 +629,7 @@ const openApiSpec = {
           storageType: { type: 'string', example: 'Chilled (2°C - 4°C)' },
           tempRange: { type: 'string', example: '2°C - 4°C' },
           shelfLife: { type: 'string', example: '2027-01-05' },
+          expiryDate: { type: 'string', example: '2027-01-05' },
           daysLeft: { type: 'integer', example: 16 },
           status: { type: 'string', enum: ['Healthy', 'Low Stock', 'Out of Stock'], example: 'Healthy' },
           image: { type: 'string', example: '/assets/prod-milk.png' },
@@ -464,17 +645,39 @@ const openApiSpec = {
           quantity: { type: 'integer', example: 20 },
           previousStock: { type: 'integer', example: 64 },
           newStock: { type: 'integer', example: 84 },
-          reason: { type: 'string', example: 'Morning pasteurization restock' },
-          batchNumber: { type: 'string', example: 'FMD-260101' },
-          recordedBy: { type: 'string', example: 'Dino Cold-Chain Staff' },
+          reason: { type: 'string', nullable: true, example: 'Morning pasteurization restock' },
+          batchNumber: { type: 'string', nullable: true, example: 'FMD-260101' },
+          recordedBy: { type: 'string', nullable: true, example: 'Dino Cold-Chain Staff' },
           createdAt: { type: 'string', format: 'date-time' },
+          updatedAt: { type: 'string', format: 'date-time' },
         },
+      },
+      StockMovementWithProduct: {
+        allOf: [
+          { $ref: '#/components/schemas/StockMovement' },
+          {
+            type: 'object',
+            properties: {
+              product: {
+                type: 'object',
+                nullable: true,
+                properties: {
+                  id: { type: 'string', format: 'uuid' },
+                  name: { type: 'string', example: 'Highland Jersey Whole Milk' },
+                  category: { type: 'string', example: 'Milk' },
+                  image: { type: 'string', example: '/assets/prod-milk.png' },
+                },
+              },
+            },
+          },
+        ],
       },
       RecordStockRequest: {
         type: 'object',
-        required: ['productId', 'type', 'quantity'],
+        required: ['productId', 'quantity'],
         properties: {
           productId: { type: 'string', format: 'uuid', example: '33333333-3333-4333-8333-333333333301' },
+          ProductId: { type: 'string', format: 'uuid', description: 'Optional alias for productId' },
           type: { type: 'string', enum: ['IN', 'OUT', 'ADJUSTMENT'], default: 'IN' },
           quantity: { type: 'integer', minimum: 1, example: 20 },
           reason: { type: 'string', example: 'Morning highland milk delivery batch' },
@@ -496,7 +699,7 @@ const openApiSpec = {
           totalCustomers: { type: 'integer', example: 4 },
           totalStaff: { type: 'integer', example: 6 },
           coldStorageTemp: { type: 'string', example: '3.2°C' },
-          recentOrders: { type: 'array', items: { $ref: '#/components/schemas/Order' } },
+          recentOrders: { type: 'array', items: { $ref: '#/components/schemas/OverviewOrder' } },
         },
       },
       MonitoringData: {
@@ -543,7 +746,7 @@ const openApiSpec = {
           method: { type: 'string', nullable: true, example: 'POST' },
           path: { type: 'string', nullable: true, example: '/auth/login' },
           statusCode: { type: 'integer', nullable: true, example: 200 },
-          requestId: { type: 'string', format: 'uuid', nullable: true },
+          requestId: { type: 'string', nullable: true },
           metadata: { type: 'object', nullable: true },
           created_at: { type: 'string', format: 'date-time' },
         },
@@ -685,7 +888,7 @@ const openApiSpec = {
         tags: ['Observability'],
         summary: 'Paginated system audit activity logs (admin only)',
         security: [{ bearerAuth: [] }],
-        parameters: pageQueryParams,
+        parameters: activityPageQueryParams,
         responses: {
           200: {
             description: 'Paginated activity logs',
@@ -731,8 +934,10 @@ const openApiSpec = {
               envelopeOf({ $ref: '#/components/schemas/AuthPayload' }, 'User registered successfully'),
             ),
           },
-          400: errorResponses[400],
-          409: errorResponses[409],
+          400: {
+            description: 'Validation error or duplicate email/username (error.code: VALIDATION_ERROR or CONFLICT)',
+            content: jsonContent({ $ref: '#/components/schemas/ErrorEnvelope' }),
+          },
         },
       },
     },
@@ -815,7 +1020,7 @@ const openApiSpec = {
         summary: 'Create user, staff, or customer record',
         requestBody: {
           required: true,
-          content: jsonContent({ $ref: '#/components/schemas/RegisterUserRequest' }),
+          content: jsonContent({ $ref: '#/components/schemas/CreateUserRequest' }),
         },
         responses: {
           201: {
@@ -824,8 +1029,10 @@ const openApiSpec = {
               envelopeOf({ $ref: '#/components/schemas/AuthPayload' }, 'User registered successfully'),
             ),
           },
-          400: errorResponses[400],
-          409: errorResponses[409],
+          400: {
+            description: 'Validation error or duplicate email/username (error.code: VALIDATION_ERROR or CONFLICT)',
+            content: jsonContent({ $ref: '#/components/schemas/ErrorEnvelope' }),
+          },
         },
       },
     },
@@ -857,6 +1064,7 @@ const openApiSpec = {
           },
           400: errorResponses[400],
           404: errorResponses[404],
+          409: errorResponses[409],
         },
       },
       delete: {
@@ -916,7 +1124,7 @@ const openApiSpec = {
           200: {
             description: 'Paginated categories list',
             content: jsonContent(
-              paginatedEnvelopeOf({ $ref: '#/components/schemas/Category' }, 'Categories retrieved successfully'),
+              paginatedEnvelopeOf({ $ref: '#/components/schemas/CategoryListItem' }, 'Categories retrieved successfully'),
             ),
           },
         },
@@ -977,7 +1185,7 @@ const openApiSpec = {
         parameters: [uuidPathParam('Category UUID')],
         requestBody: {
           required: true,
-          content: jsonContent({ $ref: '#/components/schemas/CategoryRequest' }),
+          content: jsonContent({ $ref: '#/components/schemas/UpdateCategoryRequest' }),
         },
         responses: {
           200: {
@@ -989,6 +1197,7 @@ const openApiSpec = {
           400: errorResponses[400],
           401: errorResponses[401],
           404: errorResponses[404],
+          409: errorResponses[409],
         },
       },
       delete: {
@@ -1013,7 +1222,7 @@ const openApiSpec = {
         parameters: [
           { name: 'category', in: 'query', required: false, schema: { type: 'string', example: 'Milk' } },
           { name: 'search', in: 'query', required: false, schema: { type: 'string', example: 'Jersey' } },
-          ...pageQueryParams,
+          ...productPageQueryParams,
         ],
         responses: {
           200: {
@@ -1032,19 +1241,7 @@ const openApiSpec = {
           required: true,
           content: {
             'application/json': { schema: { $ref: '#/components/schemas/ProductRequest' } },
-            'multipart/form-data': {
-              schema: {
-                allOf: [
-                  { $ref: '#/components/schemas/ProductRequest' },
-                  {
-                    type: 'object',
-                    properties: {
-                      image: { type: 'string', format: 'binary', description: 'Image file upload or URL string' },
-                    },
-                  },
-                ],
-              },
-            },
+            'multipart/form-data': { schema: { $ref: '#/components/schemas/ProductMultipartRequest' } },
           },
         },
         responses: {
@@ -1080,20 +1277,8 @@ const openApiSpec = {
         requestBody: {
           required: true,
           content: {
-            'application/json': { schema: { $ref: '#/components/schemas/ProductRequest' } },
-            'multipart/form-data': {
-              schema: {
-                allOf: [
-                  { $ref: '#/components/schemas/ProductRequest' },
-                  {
-                    type: 'object',
-                    properties: {
-                      image: { type: 'string', format: 'binary' },
-                    },
-                  },
-                ],
-              },
-            },
+            'application/json': { schema: { $ref: '#/components/schemas/UpdateProductRequest' } },
+            'multipart/form-data': { schema: { $ref: '#/components/schemas/UpdateProductMultipartRequest' } },
           },
         },
         responses: {
@@ -1128,8 +1313,18 @@ const openApiSpec = {
         tags: ['Orders'],
         summary: 'List customer orders with items and timeline',
         parameters: [
-          { name: 'status', in: 'query', required: false, schema: { type: 'string', enum: ORDER_STATUSES } },
-          { name: 'paymentStatus', in: 'query', required: false, schema: { type: 'string', enum: ['Paid', 'Pending', 'Refunded'] } },
+          {
+            name: 'status',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: [...ORDER_STATUSES, 'All Orders', 'All'] },
+          },
+          {
+            name: 'paymentStatus',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['Paid', 'Pending', 'Refunded', 'All'] },
+          },
           { name: 'search', in: 'query', required: false, schema: { type: 'string', example: 'FMD-240101' } },
         ],
         responses: {
@@ -1247,7 +1442,7 @@ const openApiSpec = {
             description: 'Paginated stock movement log',
             content: jsonContent(
               paginatedEnvelopeOf(
-                { $ref: '#/components/schemas/StockMovement' },
+                { $ref: '#/components/schemas/StockMovementWithProduct' },
                 'Stock movements retrieved successfully',
               ),
             ),
