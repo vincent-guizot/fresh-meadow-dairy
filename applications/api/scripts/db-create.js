@@ -6,14 +6,7 @@ const allConfigs = require('../config/config.cjs');
 async function ensureDatabase() {
   const env = process.env.NODE_ENV || 'development';
   const cfg = allConfigs[env] || allConfigs.development;
-  const rawUrl =
-    env === 'test'
-      ? process.env.TEST_DATABASE_URL || ''
-      : process.env.DIRECT_URL || process.env.DATABASE_URL || '';
-
-  const isNeon =
-    String(cfg.host || '').toLowerCase().endsWith('.neon.tech') ||
-    String(rawUrl).toLowerCase().includes('.neon.tech');
+  const isNeon = Boolean(cfg.isNeon) || String(cfg.host || '').toLowerCase().endsWith('.neon.tech');
 
   if (process.env.SKIP_DB_CREATE === 'true' || isNeon) {
     const reason = isNeon ? 'Neon managed PostgreSQL detected' : 'SKIP_DB_CREATE=true';
