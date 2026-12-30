@@ -17,7 +17,7 @@
 | **`applications/api`** | `http://localhost:3120` | `3120` | **Core RESTful API & Cold-Chain Engine**<br>Express.js 4, Sequelize 6 (`sequelize-cli`), PostgreSQL 17 / Neon, UUID + `snake_case` schema, 6-Key Contract, JWT + Refresh, Swagger (`/api/docs`, `/api/docs.json`), Cloudinary + Local Fallback |
 | **`applications/cms`** | `http://localhost:3125` | `3125` | **Dairy Operations & Admin Portal**<br>React 18, Vite 6, Tailwind CSS v4, Redux Toolkit + Context, React Router (`src/routes/`), Vitest |
 | **`applications/web-user`** | `http://localhost:3130` | `3130` | **Customer E-Commerce Storefront**<br>Next.js 14 (App Router), Base UI, MUI Base, Zustand v5, Framer Motion, Tailwind CSS v3, Vitest |
-| **PostgreSQL 17 Lokal** | `localhost:1000` | `1000` | Database lokal (Docker mapping `1000:5432`, antar-container `db:5432`) atau **Neon PostgreSQL 17** |
+| **PostgreSQL 17 Lokal** | `localhost:1000` | `1000` | Database lokal (akses dari Docker melalui `db:1000`) atau **Neon PostgreSQL 17** |
 
 ---
 
@@ -65,7 +65,7 @@ fresh-meadow-dairy/
 │       │   └── styles/             # Design tokens (tokens.css)
 │       └── tests/                  # Vitest contract tests
 ├── screenshots/                    # Dokumentasi visual antarmuka CMS & Storefront
-├── docker-compose.yml              # PostgreSQL 17 + API + CMS + Storefront
+├── docker-compose.yml              # API + CMS + Storefront
 ├── package.json                    # Root workspace script delegator
 └── README.md
 ```

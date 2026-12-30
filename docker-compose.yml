@@ -1,46 +1,25 @@
 name: app-web-freshmeadow
 
+# PostgreSQL lokal harus sudah aktif di port 1000.
+# Alias db mengarah ke host. Isi .env.docker.local milik API dengan kredensial lokal.
+# DATABASE_URL=postgresql://USER:PASSWORD@db:1000/cms_fmd
 services:
-  db:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: admin
-      POSTGRES_DB: cms_fmd
-    ports:
-      - "1000:5432"
-    volumes:
-      - fmd_db_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d cms_fmd"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-      start_period: 20s
-
   api:
     build:
       context: ./applications/api
     ports:
       - "3510:3120"
+    extra_hosts:
+      - "db:host-gateway"
+    env_file:
+      - ./applications/api/.env.docker.local
     environment:
       PORT: 3120
       NODE_ENV: development
-      DATABASE_URL: postgresql://postgres:admin@db:5432/cms_fmd
-      DIRECT_URL: postgresql://postgres:admin@db:5432/cms_fmd
-      DB_HOST: db
-      DB_PORT: 5432
-      DB_USER: postgres
-      DB_PASSWORD: admin
-      DB_NAME: cms_fmd
       SALT_ROUND: 10
       JWT_ACCESS_SECRET: change-me-fmd-access-secret
       JWT_REFRESH_SECRET: change-me-fmd-refresh-secret
       SECRET_KEY: change-me-fmd-access-secret
-    depends_on:
-      db:
-        condition: service_healthy
     restart: unless-stopped
 
   cms:
@@ -67,6 +46,3 @@ services:
     depends_on:
       - api
     restart: unless-stopped
-
-volumes:
-  fmd_db_data:
