@@ -4,8 +4,8 @@
   "description": "Fresh Meadow Dairy RESTful API Server",
   "main": "bin/www",
   "scripts": {
-    "dev": "nodemon bin/www",
-    "start": "node bin/www",
+    "dev": "nodemon --exec \"node --import ./resolve-database.mjs\" bin/www",
+    "start": "node --import ./resolve-database.mjs bin/www",
     "build": "node scripts/check-source.js",
     "lint": "node scripts/check-source.js",
     "db:create": "node scripts/db-create.js",
